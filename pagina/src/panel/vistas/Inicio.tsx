@@ -31,7 +31,7 @@ function Saludo() {
         {primera ? <><SplitText tag="span" text={s} splitType="chars" delay={16} duration={0.7} from={{ opacity: 0, y: 26 }} to={{ opacity: 1, y: 0 }} trigger="load" textAlign="left" /> <b><SplitText tag="span" text={nombre} splitType="chars" delay={26} duration={0.8} from={{ opacity: 0, y: 30 }} to={{ opacity: 1, y: 0 }} trigger="load" textAlign="left" /></b></> : <>{s} <b>{nombre}</b></>}
       </h1>
       <p className="mt-4 max-w-[70ch] text-[17px] leading-[1.6]">
-        {x.length ? <>Tienes {x.map(([t, a], i) => <span key={a}>{i > 0 && (i === x.length - 1 ? " y " : ", ")}<a className="liga" href={a}>{t}</a></span>)}.</> : "Todo al día. Buen momento para grabar algo."}
+        {x.length ? <>Tienes {x.map(([t, a], i) => <span key={a}>{i > 0 && (i === x.length - 1 ? " y " : ", ")}<a className="liga" href={a}>{t}</a></span>)}.</> : d.guiones.length || d.piezas.length ? "Todo al día. Buen momento para grabar algo." : "Empiezas de cero: todavía no hay guiones ni publicaciones. Lo primero que pidas queda aquí."}
         {!nombre && <> <button type="button" className="liga" onClick={() => setPide(true)}>Dime cómo te llamas</button></>}
       </p>
       {pide && <PedirNombre alCerrar={() => setPide(false)} />}
@@ -67,7 +67,7 @@ function Arranque() {
   const { d } = usePanel();
   const pasos: [string, boolean, string, string][] = [
     ["Dime cómo suenas", Boolean(d.voz), "#/estilo/voz", "Diez pares de frases, dos minutos"], ["Trae tus referentes", d.cuentas.length > 0 || d.referencias.length > 5, "#/referentes", "Pega enlaces de videos que te gustan"],
-    ["Conecta tus redes", Boolean(d.conexiones.buffer.canales?.length) || d.conexiones.instagram.lista, "#/conexiones", "Gratis, unos diez minutos"], ["Graba el primero", d.guiones.some((g) => ["grabado", "editado", "publicado"].includes(g.estado)), `#/guiones/${d.guiones[0]?.id || ""}`, "Un solo plano, sin hablar"],
+    ["Conecta tus redes", Boolean(d.conexiones.buffer.canales?.length) || d.conexiones.instagram.lista, "#/conexiones", "Gratis, unos diez minutos"], d.guiones.length ? ["Graba el primero", d.guiones.some((g) => ["grabado", "editado", "publicado"].includes(g.estado)), `#/guiones/${d.guiones[0].id}`, "Con el teleprompter y tu celular"] : ["Pide tu primer guion", false, "#/guiones", "Cuéntale la idea a Tomás"],
   ];
   if (pasos.every((p) => p[1])) return null; const sigue = pasos.findIndex((p) => !p[1]);
   return (
@@ -152,7 +152,7 @@ function Muro({ lista, angosto }: { lista: string[]; angosto: boolean }) {
   return (
     <section ref={ref} className={cx("tarjeta relative min-h-[330px] overflow-hidden max-lg:col-span-12", angosto ? "col-span-5 max-xl:col-span-8 max-lg:col-span-8 max-sm:col-span-12" : "col-span-7 max-xl:col-span-6")} aria-label="Tu muro">
       <div className="absolute inset-0" aria-hidden="true">{ancho > 0 && <TiltedTiles images={lista} columns={Math.max(4, Math.round(ancho / 95))} tilesPerColumn={5} tileAspect={9 / 16} rowGap={12} columnGap={12} borderRadius={14} rotateX={30} rotateY={0} rotateZ={-18} offsetX={0} planeWidth={150} planeHeight={230} duration={60} fadeTop={0} theme="light" />}</div>
-      <a href="#/estadisticas" className="vidrio alza absolute bottom-5 left-5 flex items-center gap-4 py-3 pl-5 pr-4 no-underline"><span className="leading-tight"><strong className="block text-[17px] font-semibold tracking-[-.01em]">{suma ? `${plural(d.vistas.length, "video", "videos")}, ${corto(suma)} vistas` : "Lo que vas armando"}</strong><span className="menor !text-[13px]">{suma ? "Los últimos que publicaste" : "Tus historias y los videos que te gustan"}</span></span><ArrowRight size={18} /></a>
+      <a href="#/estadisticas" className="vidrio alza absolute bottom-5 left-5 flex items-center gap-4 py-3 pl-5 pr-4 no-underline"><span className="leading-tight"><strong className="block text-[17px] font-semibold tracking-[-.01em]">{suma ? `${plural(d.vistas.length, "video", "videos")}, ${corto(suma)} vistas` : "Lo que vas armando"}</strong><span className="menor !text-[13px]">{suma ? "Los últimos que publicaste" : d.piezas.length ? "Tus historias y los videos que te gustan" : "Los videos que te gustan"}</span></span><ArrowRight size={18} /></a>
     </section>
   );
 }
@@ -181,7 +181,7 @@ function Camino() {
       <h2 className="t-3">El camino de cada video</h2>
       <div ref={ref} className="relative mt-3 max-md:hidden" style={{ height: H }} aria-hidden="true">
         {w > 0 && <><svg width={w} height={H} className="absolute inset-0 overflow-visible"><path d={linea} fill="none" stroke="#f9cfe0" strokeWidth="3" strokeLinecap="round" />{PASOS.map((p, i) => <circle key={p[0]} cx={x(i)} cy={y(i)} r="7" fill="#fff" stroke={p[1] ? "#ec5594" : "#f3c1d5"} strokeWidth="3.500" />)}</svg>
-          <motion.div className="absolute left-0 top-0 h-[54px] w-[31px] overflow-hidden rounded-[9px] border-2 border-white shadow-[0_12px_24px_-10px_rgba(90,16,50,.7)]" style={{ offsetPath: `path("${linea}")`, offsetRotate: "0deg" }} animate={quieto() ? { offsetDistance: "20%" } : { offsetDistance: ["0%", "20%", "20%", "40%", "40%", "60%", "60%", "80%", "80%", "100%", "100%"] }} transition={{ duration: 17, times: [0, 0.08, 0.2, 0.28, 0.4, 0.48, 0.6, 0.68, 0.8, 0.88, 1], repeat: Infinity, ease: "easeInOut" }}><Portada imagen={foto || undefined} texto={viaja ? ganchoDe(viaja) : ""} sinTexto className="!h-full !rounded-none" tono={0} /></motion.div></>}
+          {viaja && <motion.div className="absolute left-0 top-0 h-[54px] w-[31px] overflow-hidden rounded-[9px] border-2 border-white shadow-[0_12px_24px_-10px_rgba(90,16,50,.7)]" style={{ offsetPath: `path("${linea}")`, offsetRotate: "0deg" }} animate={quieto() ? { offsetDistance: "20%" } : { offsetDistance: ["0%", "20%", "20%", "40%", "40%", "60%", "60%", "80%", "80%", "100%", "100%"] }} transition={{ duration: 17, times: [0, 0.08, 0.2, 0.28, 0.4, 0.48, 0.6, 0.68, 0.8, 0.88, 1], repeat: Infinity, ease: "easeInOut" }}><Portada imagen={foto || undefined} texto={viaja ? ganchoDe(viaja) : ""} sinTexto className="!h-full !rounded-none" tono={0} /></motion.div>}</>}
       </div>
       <ol className="grid grid-cols-6 max-md:mt-4 max-md:grid-cols-3 max-md:gap-y-4">{PASOS.map(([t, c, a]) => <li key={t} className="text-center"><a href={a} className="inline-block rounded-2xl px-3 py-1 no-underline hover:bg-rubor"><span className="cifra block text-[30px]">{c}</span><span className="menor">{t}</span></a></li>)}</ol>
     </section>
@@ -192,8 +192,8 @@ function EquipoAhora() {
   const { d } = usePanel(); const e = [...d.estado.equipo].sort((a, b) => Number(b.trabaja) - Number(a.trabaja) || b.encola - a.encola || b.cantidad - a.cantidad).slice(0, 5);
   return (
     <section className="tarjeta relleno col-span-7 max-xl:col-span-12" aria-label="Tu equipo ahora">
-      <div className="mb-2 flex items-baseline justify-between"><h2 className="t-3">Tu equipo ahora</h2><a href="#/equipo" className="liga text-[14px]">Ver a todos</a></div>
-      <ul className="grid">{e.map((a) => <li key={a.id} className="flex items-center gap-3.5 border-t border-linea py-2.5 first:border-0"><Cara id={a.id} tam={40} /><span className="min-w-0 flex-1"><strong className="block text-[15px] font-semibold">{a.nombre}<span className="font-medium text-humo">, {oficio(a.oficio)}</span></strong><span className="menor block truncate">{a.frase}</span></span><StatusMark status={a.trabaja ? "running" : a.encola ? "pending" : "done"} label={a.trabaja ? "Trabajando" : a.encola ? "En cola" : "Al día"} strike={false} size={17} fontSize={13.5} color="#75606d" doneColor="#1c7148" /></li>)}</ul>
+      <div className="mb-2 flex items-baseline justify-between"><h2 className="t-3">Tu equipo ahora</h2><a href="#/oficina" className="liga text-[14px]">Ver la oficina</a></div>
+      <ul className="grid">{e.map((a) => <li key={a.id} className="flex items-center gap-3.5 border-t border-linea py-2.5 first:border-0"><Cara id={a.id} tam={40} /><span className="min-w-0 flex-1"><strong className="block text-[15px] font-semibold">{a.nombre}<span className="font-medium text-humo">, {oficio(a.oficio)}</span></strong><span className="menor block truncate">{a.frase}</span></span>{a.trabaja || a.encola ? <StatusMark status={a.trabaja ? "running" : "pending"} label={a.trabaja ? "Trabajando" : "En cola"} strike={false} size={17} fontSize={13.5} color="#75606d" doneColor="#1c7148" /> : <span className="menor flex-none !text-[13.5px]">Libre</span>}</li>)}</ul>
     </section>
   );
 }
@@ -202,7 +202,7 @@ function LoNuevo() {
   return (
     <section className="tarjeta petalo relleno col-span-5 flex flex-col max-xl:col-span-12" aria-label="Lo nuevo">
       <div className="mb-1 flex items-baseline justify-between"><h2 className="t-3">Lo nuevo</h2><a href="#/radar" className="liga text-[14px]">Ver todo</a></div>
-      {x.length ? <ul>{x.map((r) => <li key={r.id} className="border-t border-[rgba(141,28,76,.14)] py-3 first:border-0"><a href={r.url} target="_blank" rel="noopener noreferrer" className="block text-[15.5px] font-semibold leading-snug no-underline hover:underline">{r.titulo}</a><span className="text-[13px] text-[#7a3b57]">{r.fuente}, {hace(r.publicado)}</span></li>)}</ul> : <p className="menor mt-2">Simón está leyendo las noticias. Tarda unos segundos.</p>}
+      {x.length ? <ul>{x.map((r) => <li key={r.id} className="border-t border-[rgba(141,28,76,.14)] py-3 first:border-0"><a href={r.url} target="_blank" rel="noopener noreferrer" className="block text-[15.5px] font-semibold leading-snug no-underline hover:underline">{r.titulo}</a><span className="text-[13px] text-[#7a3b57]">{r.fuente}, {hace(r.publicado)}</span></li>)}</ul> : <p className="menor mt-2">Simón deja aquí lo que encuentra cuando lee las noticias.</p>}
     </section>
   );
 }

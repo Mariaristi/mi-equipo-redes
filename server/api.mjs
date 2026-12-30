@@ -98,10 +98,10 @@ const conexion = () => ({
 
 async function todo() {
   return {
-    prueba: ES_PRUEBA, estado: n.estado(), propuestas: propuestas(), guiones: n.guiones(), referencias: n.referencias(), cuentas: todos('SELECT * FROM cuentas ORDER BY id'),
+    prueba: ES_PRUEBA, estado: n.estado(), propuestas: ajuste('ideas', false) ? propuestas() : [], apartados: n.apartados(), guiones: n.guiones(), referencias: n.referencias(), cuentas: todos('SELECT * FROM cuentas ORDER BY id'),
     piezas: n.piezas(), comentarios: n.comentarios(), radar: n.radar({ limite: 80 }), guardados: n.radar({ estado: 'guardado' }), radarEstado: estadoRadar(),
     cerebro: n.cerebro(), cambios: n.cambiosCerebro(), correcciones: ajuste('correcciones', []).length, voz: ajuste('voz', null), notificaciones: n.notificaciones(),
-    ajustes: { nombre: ajuste('nombre', ''), usuario: ajuste('usuario', ''), salida: n.salida(), reglas: n.reglasLinkedin(), rutinas: rutinas() },
+    ajustes: { nombre: ajuste('nombre', ''), usuario: ajuste('usuario', ''), ideas: ajuste('ideas', false), salida: n.salida(), reglas: n.reglasLinkedin(), rutinas: rutinas() },
     conexiones: { ...conexion(), motor: { ...(await estadoMotor()), ocupado: motorOcupado() } }, limites: n.LIMITE_RESPUESTA, palabras: n.palabras(),
     hechos: todos("SELECT * FROM encargos WHERE estado IN ('hecho','cancelado') ORDER BY cerrado DESC LIMIT 12"),
     carruseles: n.carruseles(), material: n.material(), lecturas: n.lecturasCerebro(),
@@ -128,7 +128,7 @@ export const RUTAS = [
   ['POST', /^\/api\/guiones\/(\d+)\/salidas$/, ({ p: [id], c }) => {
     const g = porId('guiones', Number(id)); if (!g) throw new ErrorPedido('No encontré ese guion.', { codigo: 404 });
     if (!g.video) throw new ErrorPedido('Sube primero el video terminado.');
-    const ya = todos("SELECT red FROM piezas WHERE guion_id = ? AND estado <> 'rechazada'", g.id).map((x) => x.red);
+    const ya = todos("SELECT red FROM piezas WHERE guion_id = ? AND estado NOT IN ('rechazada','apartada')", g.id).map((x) => x.red);
     return g.redes.filter((r) => !ya.includes(r)).map((red) => n.guardarPieza({ tipo: red === 'tiktok' ? 'video' : 'reel', red, titulo: g.titulo, texto: g.descripcion, medio: g.video, fecha: c.fecha || g.fecha, guion_id: g.id, envio: n.salida()[red] === 'solo' ? 'automatico' : c.envio }, g.autor || 'tú', { callado: true }));
   }],
 
@@ -231,8 +231,12 @@ export const RUTAS = [
     if (c.reglas) guardarAjuste('reglas_linkedin', { ...n.reglasLinkedin(), ...c.reglas });
     if (c.rutina) guardarRutina(c.rutina.id, { encendida: Boolean(c.rutina.encendida) });
     if (c.motor !== undefined) guardarAjuste('motor', { encendido: Boolean(c.motor) });
+    if (c.ideas !== undefined) guardarAjuste('ideas', Boolean(c.ideas));
     n.avisarCambio(); return { ok: true };
   }],
+
+  ['POST', /^\/api\/apartados\/apartar$/, () => n.apartarBorradores() || { guiones: 0, piezas: 0 }],
+  ['POST', /^\/api\/apartados\/traer$/, () => n.traerBorradores()],
 
   ['POST', /^\/api\/conexiones\/llaves$/, ({ c }) => {
     const cambios = {}; for (const [k, v] of Object.entries(c)) { if (!LLAVES_EDITABLES.includes(k)) throw new ErrorPedido('Esa llave no existe.'); cambios[k] = v; }

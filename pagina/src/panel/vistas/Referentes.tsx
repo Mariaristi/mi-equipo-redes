@@ -84,7 +84,7 @@ export function Referentes() {
   return (
     <>
       <Cabecera titulo={<>Los videos que <b>te gustan</b></>} sub="Greta los desarma y Tomás usa sus fragmentos para mostrarte cómo editar cada toma. Se estudia la estructura; no se copian frases ni personajes."><button type="button" className="boton fuerte" onClick={() => setAgrega(true)}><Plus size={17} />Agregar video</button></Cabecera>
-      {l.length ? <ul className="grid grid-cols-[repeat(auto-fill,minmax(168px,1fr))] gap-x-4 gap-y-7 max-sm:grid-cols-2">{l.map((r) => <Ficha key={r.id} r={r} />)}</ul> : <Vacio titulo="Sin estilos todavía" detalle="Trae los videos que te gustan: con ellos se arma el estilo de tus guiones." />}
+      {l.length ? <ul className="grid grid-cols-[repeat(auto-fill,minmax(168px,1fr))] gap-x-4 gap-y-7 max-sm:grid-cols-2">{l.map((r) => <Ficha key={r.id} r={r} />)}</ul> : <Vacio sala="referentes" titulo="Sin estilos todavía" detalle="Trae los videos que te gustan: con ellos se arma el estilo de tus guiones." />}
       <Cuentas />{agrega && <Agregar alCerrar={() => setAgrega(false)} />}
     </>
   );

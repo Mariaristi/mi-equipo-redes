@@ -13,7 +13,7 @@ export async function guardarImagen({ api, subir, d, medio }: Pick<Panel, "api" 
 export function useDisenos() {
   const { d, api, subir, medio, modo } = usePanel();
   useEffect(() => {
-    if (modo === "muestra") return;
+    if (modo !== "panel") return;
     void (async () => {
       for (const p of d.piezas) {
         const k = `${p.id}-${p.actualizado}`; if (p.tipo !== "historia" || p.medio || p.estado !== "por_aprobar" || !p.diseno?.plantilla || (p.diseno.plantilla === "foto" && !p.diseno.foto) || intentadas.has(k)) continue;

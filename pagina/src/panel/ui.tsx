@@ -1,11 +1,12 @@
 "use client";
 // Piezas que se repiten en todas las pantallas.
-import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { X } from "lucide-react";
 import CountUp from "@/components/CountUp";
 import RubberSegment from "@/components/RubberSegment";
 import SquishSwitch from "@/components/SquishSwitch";
-import { caraSvg } from "./dibujo/oficina";
+import { AGENTES_COLOR, caraSvg, datosOficina, dibujarSala, VISTA_SALA } from "./dibujo/oficina";
+import { puesto } from "./equipo";
 import { usePanel, type Pregunta } from "./estado";
 import type { Pieza } from "./tipos";
 import { cx, ESTADO, esVideo, partirGancho, RED } from "./util";
@@ -54,11 +55,26 @@ export function Cabecera({ titulo, sub, children, volver }: { titulo: ReactNode;
     </header>
   );
 }
-export const Vacio = ({ titulo, detalle, children, className }: { titulo: string; detalle?: ReactNode; children?: ReactNode; className?: string }) => (
-  <div className={cx("hueco grid place-items-center gap-3 px-6 py-12 text-center", className)}>
-    <h3 className="t-3">{titulo}</h3>{detalle && <p className="menor max-w-[46ch] !text-[14.5px]">{detalle}</p>}{children && <div className="mt-2 flex flex-wrap justify-center gap-2">{children}</div>}
-  </div>
-);
+// Una sola sala de la oficina, como una cajita.
+export function Cajita({ sala, className }: { sala: string; className?: string }) {
+  const { d } = usePanel(); const html = useMemo(() => dibujarSala(sala, { equipo: d.estado.equipo.map((a) => ({ ...a, color: AGENTES_COLOR[a.id] })), datos: datosOficina(d) }), [d, sala]);
+  return <svg viewBox={VISTA_SALA} className={cx("oficina cajita", className)} aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />;
+}
+// Una pantalla vacía. Con `sala`, muestra a quien trabaja ahí: así se entiende quién la va a llenar.
+export function Vacio({ titulo, detalle, children, className, sala }: { titulo: string; detalle?: ReactNode; children?: ReactNode; className?: string; sala?: string }) {
+  const p = sala ? puesto(sala) : undefined;
+  if (!p) return (
+    <div className={cx("hueco grid place-items-center gap-3 px-6 py-12 text-center", className)}>
+      <h3 className="t-3">{titulo}</h3>{detalle && <p className="menor max-w-[46ch] !text-[14.5px]">{detalle}</p>}{children && <div className="mt-2 flex flex-wrap justify-center gap-2">{children}</div>}
+    </div>
+  );
+  return (
+    <div className={cx("vacio", className)}>
+      <a href={`#/oficina/${p.agente || p.sala}`} aria-label={`${p.nombre}: ${p.corto}. Ver su sala`}><Cajita sala={p.sala} /><span className="letrero"><b>{p.nombre}</b><span>{p.corto}</span></span></a>
+      <div><h3 className="t-3">{titulo}</h3>{detalle && <p className="mt-2.5 text-[15.5px] leading-[1.48] text-humo">{detalle}</p>}{children && <div className="mt-5 flex flex-wrap gap-2">{children}</div>}</div>
+    </div>
+  );
+}
 
 // ————— Estados —————
 const TONO: Record<string, string> = { por_aprobar: "crema", enviando: "cielo", saliendo: "cielo", en_celular: "lila", aprobada: "lila", programada: "rosa", publicada: "menta", rechazada: "", error: "rojo" };

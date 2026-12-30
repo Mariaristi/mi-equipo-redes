@@ -28,7 +28,7 @@ export function notificar({ clave, tipo, agente: quien = '', titulo, detalle = '
   if (r.changes) { bus.emit('notificacion', { tipo, titulo, detalle, enlace }); avisarCambio(); }
   return Boolean(r.changes);
 }
-export const notificaciones = (limite = 80) => todos('SELECT * FROM notificaciones ORDER BY leida, creado DESC, id DESC LIMIT ?', limite);
+export const notificaciones = (limite = 80) => todos('SELECT * FROM notificaciones WHERE leida < 2 ORDER BY leida, creado DESC, id DESC LIMIT ?', limite);
 export function leerNotificaciones(ids) {
   if (ids === 'todas') correr('UPDATE notificaciones SET leida = 1 WHERE leida = 0');
   else for (const id of ids) correr('UPDATE notificaciones SET leida = 1 WHERE id = ?', Number(id));
@@ -88,7 +88,7 @@ export function cerrarEncargo(id, { estado = 'hecho', resultado = '', enlace = '
   actualizar('encargos', e.id, { estado, resultado: texto(resultado, 2000), enlace: texto(enlace, 300), cerrado: estado === 'pendiente' ? null : ahora() });
   const a = agente(e.agente);
   if (estado === 'hecho') notificar({ clave: `encargo-${e.id}-${Date.now()}`, tipo: 'encargo', agente: e.agente, titulo: `${a.nombre} terminó: ${e.titulo}`, detalle: texto(resultado, 200), enlace: enlace || `#/${a.vista}` });
-  if (estado === 'error') notificar({ clave: `encargo-${e.id}-${Date.now()}`, tipo: 'problema', agente: e.agente, titulo: `${a.nombre} no pudo terminar un encargo`, detalle: texto([e.titulo, resultado].filter(Boolean).join('. '), 240), enlace: '#/inicio' });
+  if (estado === 'error') notificar({ clave: `encargo-${e.id}-${Date.now()}`, tipo: 'problema', agente: e.agente, titulo: `${a.nombre} no pudo terminar un encargo`, detalle: texto([e.titulo, resultado].filter(Boolean).join('. '), 240), enlace: '#/oficina?ver=encargos' });
   avisarCambio();
   return porId('encargos', e.id);
 }
@@ -160,7 +160,7 @@ export function salidaDeGancho(id, i, { fecha } = {}) {
   const [g, x] = ganchoDe(id, i); const medio = x.video || (Number(i) === g.gancho ? g.video : '');
   if (!x.aprobado) throw new ErrorPedido('Aprueba primero ese gancho.');
   if (!medio) throw new ErrorPedido('Sube primero el video que empieza con ese gancho.');
-  const ya = todos("SELECT red FROM piezas WHERE guion_id = ? AND medio = ? AND estado <> 'rechazada'", g.id, medio).map((p) => p.red);
+  const ya = todos("SELECT red FROM piezas WHERE guion_id = ? AND medio = ? AND estado NOT IN ('rechazada','apartada')", g.id, medio).map((p) => p.red);
   const redes = g.redes.filter((r) => !ya.includes(r)); if (!redes.length) throw new ErrorPedido('Esa versión ya está en tu calendario.', { codigo: 409 });
   return redes.map((red) => guardarPieza({ tipo: red === 'tiktok' ? 'video' : 'reel', red, titulo: `${g.titulo}, gancho ${Number(i) + 1}`, texto: g.descripcion, medio, fecha: fecha || g.fecha, guion_id: g.id }));
 }
@@ -193,7 +193,7 @@ export function guardarCarrusel(c, autor = 'tú') {
 export function salidaDeCarrusel(id, { medios = [], fecha } = {}) {
   const c = exigir('carruseles', id, 'el carrusel'); const l = [].concat(medios).map((m) => path.basename(String(m)));
   if (l.length !== c.laminas.length || l.some((m) => !rutaMedio(m))) throw new ErrorPedido('Faltan láminas por dibujar. Inténtalo otra vez.');
-  const viva = todos("SELECT * FROM piezas WHERE estado NOT IN ('rechazada','publicada')").find((p) => p.diseno?.carrusel === c.id);
+  const viva = todos("SELECT * FROM piezas WHERE estado NOT IN ('rechazada','apartada','publicada')").find((p) => p.diseno?.carrusel === c.id);
   const p = guardarPieza({ ...(viva ? { id: viva.id } : { tipo: 'post', red: 'instagram' }), titulo: c.titulo, texto: c.texto, medio: l[0], diseno: { carrusel: c.id, medios: l }, ...(fecha !== undefined ? { fecha } : {}) });
   actualizar('carruseles', c.id, { medios: l, estado: 'preparado', actualizado: ahora() }); borrarSueltos(c.medios); avisarCambio();
   return p;
@@ -254,7 +254,7 @@ export function problemasDePieza(p) {
   return x;
 }
 const conProblemas = (p) => ({ ...p, problemas: problemasDePieza(p) });
-export const piezas = () => todos("SELECT * FROM piezas WHERE estado <> 'rechazada' ORDER BY COALESCE(fecha, '9999'), id").map(conProblemas);
+export const piezas = () => todos("SELECT * FROM piezas WHERE estado NOT IN ('rechazada','apartada') ORDER BY COALESCE(fecha, '9999'), id").map(conProblemas);
 export const pieza = (id) => conProblemas(exigir('piezas', id, 'la pieza'));
 
 function audioLimpio(a) {
@@ -503,10 +503,39 @@ export function pendientes() {
   return lista.sort((a, b) => String(a.fecha || '9').localeCompare(String(b.fecha || '9')));
 }
 
+// ————— Empezar en cero: apartar lo que dejó el equipo, sin borrar nada —————
+// Solo mueve lo que nadie ha grabado ni aprobado, y anota cómo estaba cada cosa para poder traerla igual.
+export const apartados = () => { const a = ajuste('apartados', null); return a && a.guiones.length + a.piezas.length ? { guiones: a.guiones.length, piezas: a.piezas.length } : null; };
+export function apartarBorradores() {
+  const ya = ajuste('apartados', null) || { guiones: [], piezas: [], avisos: [] };
+  transaccion(() => {
+    const g = todos("SELECT id, estado FROM guiones WHERE estado IN ('idea','listo') AND COALESCE(video, '') = ''");
+    const p = todos("SELECT id, estado FROM piezas WHERE estado = 'por_aprobar' AND (guion_id IS NULL OR guion_id NOT IN (SELECT id FROM guiones WHERE COALESCE(video, '') <> ''))");
+    for (const x of g) correr("UPDATE guiones SET estado = 'archivado' WHERE id = ?", x.id);
+    for (const x of p) correr("UPDATE piezas SET estado = 'apartada', sale_solo = NULL WHERE id = ?", x.id);
+    const suyos = new Set([...(guiones().length ? [] : ['#/guiones']), ...g.flatMap((x) => [`#/guiones/${x.id}`, `#/ganchos/${x.id}`]), ...p.map((x) => `#/historias/${x.id}`)]);
+    const a = todos('SELECT id, leida, enlace FROM notificaciones WHERE leida < 2').filter((x) => suyos.has(x.enlace)).map(({ id, leida }) => ({ id, leida }));
+    for (const x of a) correr('UPDATE notificaciones SET leida = 2 WHERE id = ?', x.id);
+    guardarAjuste('apartados', { guiones: [...ya.guiones, ...g], piezas: [...ya.piezas, ...p], avisos: [...ya.avisos, ...a] });
+  });
+  avisarCambio(); return apartados();
+}
+export function traerBorradores() {
+  const a = ajuste('apartados', null); if (!a) throw new ErrorPedido('No hay nada apartado.', { codigo: 409 });
+  transaccion(() => {
+    // Una fecha que ya pasó no sirve: vuelve sin fecha para elegirla otra vez.
+    for (const x of a.guiones) correr("UPDATE guiones SET estado = ?, fecha = CASE WHEN fecha < ? THEN NULL ELSE fecha END WHERE id = ? AND estado = 'archivado'", x.estado, ahora(), x.id);
+    for (const x of a.piezas) correr("UPDATE piezas SET estado = ?, fecha = CASE WHEN fecha < ? THEN NULL ELSE fecha END WHERE id = ? AND estado = 'apartada'", x.estado, ahora(), x.id);
+    for (const x of a.avisos) correr('UPDATE notificaciones SET leida = ? WHERE id = ? AND leida = 2', x.leida, x.id);
+    guardarAjuste('apartados', null);
+  });
+  avisarCambio(); return { guiones: a.guiones.length, piezas: a.piezas.length };
+}
+
 export function estado() {
   const cuantos = (sql, ...p) => uno(sql, ...p).n;
   const enc = encargos(); const pend = pendientes();
-  const g = guiones();
+  const g = guiones(); const p = piezas(); const refs = cuantos('SELECT COUNT(*) n FROM referencias'); const conRed = buffer.canalesGuardados().length > 0 || Boolean(llave('INSTAGRAM_TOKEN'));
   const cuenta = {
     aprobar: pend.length,
     comentarios: cuantos("SELECT COUNT(*) n FROM comentarios WHERE estado IN ('nuevo','propuesto','error')"),
@@ -518,23 +547,23 @@ export function estado() {
     historias: pend.filter((p) => p.tipo === 'historia').length,
     referencias: cuantos("SELECT COUNT(*) n FROM referencias WHERE desglose = '[]'"),
     videos: cuantos('SELECT COUNT(*) n FROM metricas'),
-    semana: piezas().filter((p) => p.fecha && ['por_aprobar', 'aprobada', 'programada'].includes(p.estado)).length,
+    semana: p.filter((x) => x.fecha && ['por_aprobar', 'aprobada', 'programada'].includes(x.estado)).length,
     sinLeer: cuantos('SELECT COUNT(*) n FROM notificaciones WHERE leida = 0'),
   };
-  // Lo que hace cada quien sale de los datos; si no hay nada, lo dice.
+  // Lo que hace cada quien sale de los datos. Lo que todavía no ha empezado se dice distinto de lo que está al día.
   const activo = (id) => enc.find((e) => e.agente === id && e.estado === 'en_curso') || enc.find((e) => e.agente === id && e.estado === 'pendiente');
   const plural = (n, uno_, varios) => (n === 1 ? `1 ${uno_}` : `${n} ${varios}`);
   const frases = {
-    abril: cuenta.semana ? `${plural(cuenta.semana, 'pieza', 'piezas')} en el calendario` : 'La semana está vacía',
+    abril: cuenta.semana ? `${plural(cuenta.semana, 'pieza', 'piezas')} en el calendario` : g.length || p.length ? 'La semana está vacía' : 'Lista para armar tu primera semana',
     simon: cuenta.radar ? `${plural(cuenta.radar, 'novedad', 'novedades')} que valen la pena` : 'Sin novedades fuertes por ahora',
-    greta: cuenta.referencias ? `${plural(cuenta.referencias, 'video', 'videos')} por desarmar` : 'Todo desarmado',
-    tomas: cuenta.porGrabar ? `${plural(cuenta.porGrabar, 'guion listo', 'guiones listos')} para grabar` : 'Sin guiones pendientes',
-    vera: g.some((x) => x.estado === 'grabado') ? 'Hay un corte por revisar' : 'Espera tu primera grabación',
-    luna: cuenta.historias ? `${plural(cuenta.historias, 'historia', 'historias')} por aprobar` : 'Historias al día',
-    pipe: cuenta.comentarios ? `${plural(cuenta.comentarios, 'comentario', 'comentarios')} por responder` : 'Sin comentarios pendientes',
-    julia: cuenta.linkedin ? `${plural(cuenta.linkedin, 'publicación', 'publicaciones')} por aprobar` : 'LinkedIn al día',
+    greta: cuenta.referencias ? `${plural(cuenta.referencias, 'video', 'videos')} por estudiar` : refs ? plural(refs, 'video estudiado', 'videos estudiados') : 'Espera el primer video que te guste',
+    tomas: cuenta.porGrabar ? `${plural(cuenta.porGrabar, 'guion listo', 'guiones listos')} para grabar` : g.length ? 'Sin guiones pendientes' : 'Espera tu primera idea',
+    vera: g.some((x) => x.estado === 'grabado') ? 'Hay un corte por revisar' : g.some((x) => ['editado', 'publicado'].includes(x.estado)) ? 'Espera tu próxima grabación' : 'Espera tu primera grabación',
+    luna: cuenta.historias ? `${plural(cuenta.historias, 'historia', 'historias')} por aprobar` : p.some((x) => x.tipo === 'historia') ? 'Historias al día' : 'Lista para tu primera historia',
+    pipe: cuenta.comentarios ? `${plural(cuenta.comentarios, 'comentario', 'comentarios')} por responder` : conRed ? 'Sin comentarios pendientes' : 'Espera a que conectes tus redes',
+    julia: cuenta.linkedin ? `${plural(cuenta.linkedin, 'publicación', 'publicaciones')} por aprobar` : p.some((x) => x.red === 'linkedin') ? 'LinkedIn al día' : 'Espera algo que contar',
     iris: cuenta.videos ? `${plural(cuenta.videos, 'video medido', 'videos medidos')}` : 'Aún no hay números que leer',
-    olmo: cuenta.estilo ? `${plural(cuenta.estilo, 'parte de tu estilo', 'partes de tu estilo')} sin confirmar` : 'Tu estilo está completo',
+    olmo: !ajuste('voz', null) ? 'Espera que le digas cómo hablas' : cuenta.estilo ? `${plural(cuenta.estilo, 'parte de tu estilo', 'partes de tu estilo')} sin confirmar` : 'Tu estilo está completo',
   };
   const conTrabajo = { abril: cuenta.semana, simon: cuenta.radar, greta: cuenta.referencias, tomas: cuenta.porGrabar, vera: g.filter((x) => x.estado === 'grabado').length, luna: cuenta.historias, pipe: cuenta.comentarios, julia: cuenta.linkedin, iris: cuenta.videos, olmo: cuenta.estilo };
   return {

@@ -1,7 +1,7 @@
 // De dónde salen los datos: tu panel de verdad (en este computador) o los datos de ejemplo.
 export interface Noticia { titulo: string; detalle: string; enlace?: string }
 export interface Fuente {
-  modo: "panel" | "muestra";
+  modo: "panel" | "muestra" | "cero";
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   api<T = any>(ruta: string, cuerpo?: unknown, metodo?: string): Promise<T>;
   subir(archivo: File, avance?: (p: number) => void): Promise<{ nombre: string; peso: number }>;

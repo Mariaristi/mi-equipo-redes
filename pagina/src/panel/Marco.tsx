@@ -1,7 +1,7 @@
 "use client";
 // El marco: menú, notificaciones y la pantalla que estás viendo.
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { Bell, CalendarDays, Clapperboard, Compass, FolderOpen, GalleryHorizontalEnd, House, LayoutGrid, LineChart, MessageCircle, MoreHorizontal, PenLine, Plug, Plus, ScrollText, Sparkles, SwatchBook, TextCursorInput, Users, CircleDashed, Video } from "lucide-react";
+import { Bell, CalendarDays, Clapperboard, Compass, FolderOpen, GalleryHorizontalEnd, House, LampDesk, LayoutGrid, LineChart, MessageCircle, MoreHorizontal, PenLine, Plug, Plus, ScrollText, Sparkles, SwatchBook, TextCursorInput, ListChecks, CircleDashed, Video } from "lucide-react";
 import { usePanel } from "./estado";
 import { Marca } from "./Logo";
 import { NuevaIdea } from "./NuevaIdea";
@@ -24,13 +24,13 @@ import { Estilo } from "./vistas/Estilo";
 import { Referentes } from "./vistas/Referentes";
 import { Conexiones } from "./vistas/Conexiones";
 import { Notificaciones } from "./vistas/Notificaciones";
-import { Equipo } from "./vistas/Equipo";
+import { MiOficina } from "./vistas/MiOficina";
 import { useDisenos } from "./dibujo/useDisenos";
 
 const VISTAS: Record<string, [string, ComponentType]> = {
-  inicio: ["Inicio", Inicio], estadisticas: ["Estratega", Estadisticas], edicion: ["Editor", Edicion], carruseles: ["Carruseles", Carruseles], ganchos: ["Ganchos", Ganchos], guiones: ["Guionista", Guiones],
+  oficina: ["Mi oficina", MiOficina], inicio: ["Hoy", Inicio], estadisticas: ["Estratega", Estadisticas], edicion: ["Editor", Edicion], carruseles: ["Carruseles", Carruseles], ganchos: ["Ganchos", Ganchos], guiones: ["Guionista", Guiones],
   comentarios: ["Comunidad", Comentarios], linkedin: ["LinkedIn", Linkedin], historias: ["Historias", Historias], radar: ["Tendencias", Radar], calendario: ["Calendario", Calendario], material: ["Material", Material],
-  estilo: ["Mi archivo", Estilo], referentes: ["Estilos", Referentes], conexiones: ["Conexiones", Conexiones], notificaciones: ["Notificaciones", Notificaciones], equipo: ["Tu equipo", Equipo],
+  estilo: ["Mi archivo", Estilo], referentes: ["Estilos", Referentes], conexiones: ["Conexiones", Conexiones], notificaciones: ["Notificaciones", Notificaciones],
 };
 type Cuenta = { [k: string]: number };
 type Lugar = [string, string, ReactNode, ((c: Cuenta) => number)?];
@@ -65,8 +65,8 @@ function Menu({ alCerrar }: { alCerrar: () => void }) {
       {sinLeer.length ? <ul className="mb-1">{sinLeer.slice(0, 4).map((x) => <li key={x.id} className="min-w-0"><a href={x.enlace || "#/notificaciones"} onClick={() => { api("/notificaciones/leer", { ids: [x.id] }).then(recargar).catch(() => {}); alCerrar(); }} className="flex gap-3 rounded-2xl px-3 py-2 no-underline hover:bg-rubor"><Cara id={x.agente || "abril"} tam={30} /><span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-semibold">{x.titulo}</span><span className="menor block truncate !text-[13px]">{x.detalle || hace(x.creado)}</span></span></a></li>)}</ul> : <p className="menor px-3 pb-3">No tienes nada sin leer.</p>}
       <div className="border-t border-linea pt-1.5">
         <a className={fila} href="#/notificaciones" onClick={alCerrar}><Bell {...I} />Notificaciones</a>
-        <a className={fila} href="#/equipo" onClick={alCerrar}><Users {...I} />Tu equipo y sus encargos</a>
-        <a className={fila} href="#/equipo?ver=camara" onClick={alCerrar}><Video {...I} />Modo cámara, para grabar tu oficina</a>
+        <a className={fila} href="#/oficina?ver=encargos" onClick={alCerrar}><ListChecks {...I} />Encargos del equipo</a>
+        <a className={fila} href="#/oficina?ver=camara" onClick={alCerrar}><Video {...I} />Modo cámara, para grabar tu oficina</a>
         <a className={fila} href="#/conexiones" onClick={alCerrar}><Plug {...I} />Conexiones y ajustes</a>
         {!soloMuestra && <button type="button" className={`${fila} w-full`} onClick={() => { alCerrar(); cambiarModo(modo === "muestra" ? "panel" : "muestra"); }}><Sparkles {...I} />{modo === "muestra" ? "Volver a mis datos" : "Ver con datos de ejemplo"}</button>}
       </div>
@@ -87,9 +87,10 @@ export function Marco() {
     <div className="marco">
       <a href="#contenido" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-noche focus:px-4 focus:py-2 focus:text-white" onClick={(e) => { e.preventDefault(); document.getElementById("contenido")?.focus(); }}>Saltar al contenido</a>
       <nav className="lado" aria-label="Secciones">
-        <a href="#/inicio" className="mb-4 flex items-center gap-2.5 px-2 text-[19px] font-semibold tracking-[-.03em] no-underline"><Marca tam={31} /><span className="solo-ancho">mi equipo</span></a>
+        <a href="#/oficina" className="mb-4 flex items-center gap-2.5 px-2 text-[19px] font-semibold tracking-[-.03em] no-underline"><Marca tam={31} /><span className="solo-ancho">mi equipo</span></a>
         <button type="button" onClick={() => abrirIdea({ texto: "" })} title="Nueva idea" className="lugar mb-2 !min-h-[44px] border-0 bg-mantequilla !font-semibold hover:!bg-[#f8e468] active:scale-[.98]"><Plus size={18} strokeWidth={2.2} /><span className="t">Nueva idea</span></button>
-        <Fila x={["inicio", "Inicio", <House key="i" {...I} />]} cuenta={cuenta} />
+        <Fila x={["oficina", "Mi oficina", <LampDesk key="i" {...I} />]} cuenta={cuenta} />
+        <Fila x={["inicio", "Hoy", <House key="i" {...I} />]} cuenta={cuenta} />
         <p className="grupo-lado">Tu equipo</p>
         {EQUIPO.map((x) => <Fila key={x[0]} x={x} cuenta={cuenta} />)}
         <p className="grupo-lado">Lo tuyo</p>
@@ -105,21 +106,21 @@ export function Marco() {
       </nav>
       {menu && <Menu alCerrar={() => setMenu(false)} />}
       <main id="contenido" tabIndex={-1} className="centro outline-none">
-        {(d.prueba || modo === "muestra") && (
+        {(d.prueba || modo !== "panel") && (
           <p className="mb-5 flex w-fit max-w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-full bg-crema px-4 py-2 text-[13.5px] font-medium text-[#5f4500] max-sm:rounded-2xl">
-            {modo === "muestra" ? "Estás viendo datos de ejemplo: nada de esto es real ni sale a tus redes." : "Entorno de pruebas: estos datos son inventados y nada sale a tus redes."}
-            {modo === "muestra" && !soloMuestra && <button type="button" className="liga" onClick={() => cambiarModo("panel")}>Volver a mis datos</button>}
+            {modo === "cero" ? "Esta versión es para mostrar: empieza en cero y nada sale a tus redes." : modo === "muestra" ? "Estás viendo datos de ejemplo: nada de esto es real ni sale a tus redes." : "Entorno de pruebas: estos datos son inventados y nada sale a tus redes."}
+            {modo !== "panel" && <button type="button" className="liga" onClick={() => cambiarModo(modo === "cero" ? "muestra" : soloMuestra ? "cero" : "panel")}>{modo === "cero" ? "Verla con datos de ejemplo" : soloMuestra ? "Volver a cero" : "Volver a mis datos"}</button>}
           </p>
         )}
         <div key={ruta.vista} className="vista"><Vista /></div>
       </main>
       <nav className="abajo" aria-label="Secciones principales">
-        {([["inicio", "Inicio", <House key="i" size={21} strokeWidth={1.7} />], ["guiones", "Guiones", <ScrollText key="i" size={21} strokeWidth={1.7} />]] as Lugar[]).map(([v, t, i]) => <a key={v} href={`#/${v}`} aria-current={ruta.vista === v ? "page" : undefined}>{i}{t}</a>)}
+        {([["oficina", "Oficina", <LampDesk key="i" size={21} strokeWidth={1.7} />], ["inicio", "Hoy", <House key="i" size={21} strokeWidth={1.7} />]] as Lugar[]).map(([v, t, i]) => <a key={v} href={`#/${v}`} aria-current={ruta.vista === v ? "page" : undefined}>{i}{t}</a>)}
         <button type="button" aria-label="Nueva idea" onClick={() => abrirIdea({ texto: "" })}><span className="grid size-12 place-items-center rounded-full bg-mantequilla text-tinta"><Plus size={22} strokeWidth={2.2} /></span></button>
         <a href="#/comentarios" aria-current={ruta.vista === "comentarios" ? "page" : undefined}><MessageCircle size={21} strokeWidth={1.7} />Comunidad</a>
         <button type="button" onClick={() => setMas(true)} aria-label="Todas las secciones"><MoreHorizontal size={21} strokeWidth={1.7} />Más{sinLeer > 0 && <span className="absolute right-[26%] top-1 size-2 rounded-full bg-rosa" />}</button>
       </nav>
-      {mas && <Ventana titulo="Mi equipo" alCerrar={cerrarMas}><div className="grid grid-cols-2 gap-1.5">{[...EQUIPO, ...TUYO, ...FONDO, ["equipo", "Encargos", <Users key="i" {...I} />], ["notificaciones", "Avisos", <Bell key="i" {...I} />, (c: Cuenta) => c.sinLeer], ["conexiones", "Conexiones", <Plug key="i" {...I} />]].map((x) => <Fila key={(x as Lugar)[0]} x={x as Lugar} cuenta={cuenta} alIr={cerrarMas} />)}</div>
+      {mas && <Ventana titulo="Mi equipo" alCerrar={cerrarMas}><div className="grid grid-cols-2 gap-1.5">{[...EQUIPO, ...TUYO, ...FONDO, ["oficina?ver=encargos", "Encargos", <ListChecks key="i" {...I} />], ["notificaciones", "Avisos", <Bell key="i" {...I} />, (c: Cuenta) => c.sinLeer], ["conexiones", "Conexiones", <Plug key="i" {...I} />]].map((x) => <Fila key={(x as Lugar)[0]} x={x as Lugar} cuenta={cuenta} alIr={cerrarMas} />)}</div>
         {!soloMuestra && <button type="button" className="boton mt-5 w-full" onClick={() => { cerrarMas(); cambiarModo(modo === "muestra" ? "panel" : "muestra"); }}><LayoutGrid size={17} />{modo === "muestra" ? "Volver a mis datos" : "Ver con datos de ejemplo"}</button>}</Ventana>}
       {idea && <NuevaIdea />}
       {pieza !== null && <Revisar id={pieza} />}

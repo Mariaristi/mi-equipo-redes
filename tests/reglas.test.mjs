@@ -188,3 +188,15 @@ test('las metas se celebran una vez, y no las que ya tenías al conectar', () =>
   n.hitoSeguidores('instagram', 640); assert.equal(avisos('hito-instagram').length, 0); n.hitoSeguidores('instagram', 990); n.hitoSeguidores('instagram', 1004); n.hitoSeguidores('instagram', 995); n.hitoSeguidores('instagram', 1010); assert.equal(avisos('hito-instagram').length, 1);
   n.hitoSeguidores('tiktok', 0); n.hitoSeguidores('tiktok', 101); assert.equal(avisos('hito-tiktok-100').length, 1); assert.equal(todos("SELECT * FROM encargos WHERE titulo LIKE 'Contar que llegué a 100 en TikTok'").length, 1);
 });
+
+// ————— Empezar en cero —————
+test('apartar los borradores no borra nada, y vuelven como estaban', () => {
+  const foto = () => [todos('SELECT id, estado, titulo, texto, medio FROM piezas ORDER BY id'), todos('SELECT id, estado, titulo, ganchos FROM guiones ORDER BY id')];
+  const borrador = publicacion('Un borrador que nadie aprobó', { fecha: en(-H) }); const lista = publicacion('Esta ya la aprobé'); correr("UPDATE piezas SET estado = 'programada' WHERE id = ?", lista.id);
+  const grabado = n.guiones()[0]; correr("UPDATE guiones SET video = 'mi-video.mp4', estado = 'grabado' WHERE id = ?", grabado.id);
+  const antes = foto(); const x = llamar('POST', '/api/apartados/apartar'); assert.ok(x.guiones > 0 && x.piezas > 0); assert.deepEqual(n.apartados(), x);
+  assert.ok(n.piezas().filter((p) => p.estado === 'por_aprobar').every((p) => p.guion_id && porId('guiones', p.guion_id).video), 'solo queda lo que sale de un video que ya grabaste'); assert.ok(!n.guiones().some((g) => g.estado === 'listo'));
+  assert.equal(porId('guiones', grabado.id).estado, 'grabado', 'lo que ya grabaste se queda'); assert.equal(porId('piezas', lista.id).estado, 'programada', 'lo que ya aprobaste se queda');
+  llamar('POST', '/api/apartados/traer'); assert.deepEqual(foto(), antes); assert.equal(porId('piezas', borrador.id).fecha, null, 'una hora que ya pasó no vuelve'); assert.equal(n.apartados(), null);
+  assert.throws(() => llamar('POST', '/api/apartados/traer'), /No hay nada apartado/);
+});

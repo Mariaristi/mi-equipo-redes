@@ -2,7 +2,9 @@
 
 Panel local y equipo de diez agentes para llevar una marca personal en TikTok, Instagram y LinkedIn. Buscan novedades, escriben guiones, revisan la edición, proponen respuestas y leen los números. Nada se publica sin aprobación.
 
-![Inicio del panel, con datos de ejemplo](capturas/inicio.webp)
+![La oficina: cada agente en su sala, con lo que hace](capturas/oficina.webp)
+
+La primera pantalla es la oficina. Una línea rosada sigue el camino de un video, desde que Simón encuentra una novedad hasta que Pipe responde los comentarios. Al tocar una sala se ve qué hace esa persona, qué necesita y qué deja.
 
 ## Usarlo
 
@@ -22,6 +24,6 @@ La guía completa está en [LÉEME.md](LÉEME.md).
 | `server/` | El servidor, las reglas y las conexiones oficiales con cada red. Sin dependencias |
 | `pagina/` | La interfaz, en React |
 | `panel/` | La interfaz ya armada, que es la que abre el servidor |
-| `vitrina/` | La misma interfaz con datos de ejemplo. Es lo único que Vercel pone en internet |
+| `vitrina/` | La misma interfaz sin servidor: empieza en cero y también se puede ver con datos de ejemplo. Es lo único que Vercel pone en internet |
 | `.claude/` | Los diez agentes y sus habilidades para Claude Code |
 | `tests/` | Pruebas (`npm test`) y un panel con datos inventados (`npm run prueba`) |

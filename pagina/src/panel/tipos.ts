@@ -36,12 +36,12 @@ export interface Conexiones {
   motor: { instalado: boolean; conSesion: boolean; encendido: boolean; ocupado: boolean };
 }
 export interface Todo {
-  prueba: boolean;
+  prueba: boolean; apartados: { guiones: number; piezas: number } | null;
   estado: { cuenta: { aprobar: number; comentarios: number; respuestasListas: number; porGrabar: number; radar: number; estilo: number; linkedin: number; historias: number; referencias: number; videos: number; semana: number; sinLeer: number }; nombre: string; equipo: Agente[]; pendientes: Pendiente[]; encargos: Encargo[] };
   propuestas: Propuesta[]; guiones: Guion[]; referencias: Referencia[]; cuentas: Cuenta[]; piezas: Pieza[]; comentarios: Comentario[];
   radar: Novedad[]; guardados: Novedad[]; radarEstado: { busquedas: { tema: string; busca: string; palabras: string[] }[]; salud: { fuente: string; ok: boolean }[]; ultima: string | null };
   cerebro: Seccion[]; cambios: Cambio[]; correcciones: number; voz: { ejes: Record<string, number>; cuando: string } | null; notificaciones: Aviso[];
-  ajustes: { nombre: string; usuario: string; salida: Salida; reglas: { video: boolean; hito: boolean; viernes: boolean }; rutinas: Rutina[] };
+  ajustes: { nombre: string; usuario: string; ideas: boolean; salida: Salida; reglas: { video: boolean; hito: boolean; viernes: boolean }; rutinas: Rutina[] };
   conexiones: Conexiones; limites: Record<Red, number>; palabras: { palabra: string; respuestas: string[]; usos: number }[]; hechos: Encargo[]; vistas: number[];
   carruseles: Carrusel[]; material: Clip[]; lecturas: Lectura[];
 }

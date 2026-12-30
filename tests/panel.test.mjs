@@ -20,6 +20,15 @@ after(async () => { panel.kill(); await new Promise((ok) => panel.on('exit', ok)
 
 test('abre con todo sembrado', async () => { const { j } = await pedir('/api/todo'); assert.equal(j.guiones.length, GUIONES.length); assert.equal(j.estado.equipo.length, 10); assert.ok(j.guiones.every((g) => g.tomas.every((t) => t.refs.length)), 'cada toma muestra su referencia'); assert.equal((await pedir('/')).estado, 200); });
 
+test('sin borradores arranca en cero, y nadie propone ideas hasta que las pides', async () => {
+  const todo = async () => (await pedir('/api/todo')).j; const antes = await todo(); assert.deepEqual(antes.propuestas, []); assert.equal(antes.apartados, null);
+  assert.equal((await mandar('/api/apartados/apartar')).estado, 200); const d = await todo(); const dice = (id) => d.estado.equipo.find((a) => a.id === id).frase;
+  assert.equal(d.guiones.length + d.piezas.length + d.estado.pendientes.length, 0); assert.equal(d.apartados.guiones, GUIONES.length); assert.ok(!d.notificaciones.some((x) => x.enlace.startsWith('#/guiones')), 'no avisa de guiones que ya no se ven');
+  assert.equal(dice('tomas'), 'Espera tu primera idea'); assert.equal(dice('luna'), 'Lista para tu primera historia'); assert.equal(dice('pipe'), 'Espera a que conectes tus redes'); assert.equal(dice('abril'), 'Lista para armar tu primera semana');
+  await mandar('/api/ajustes', { ideas: true }); assert.ok((await todo()).propuestas.length); await mandar('/api/ajustes', { ideas: false });
+  await mandar('/api/apartados/traer'); const j = await todo(); assert.equal(j.guiones.length, antes.guiones.length); assert.equal(j.piezas.length, antes.piezas.length); assert.equal(j.estado.cuenta.sinLeer, antes.estado.cuenta.sinLeer);
+});
+
 test('si el navegador se va a la mitad de un video, el archivo queda libre', async () => {
   const medios = path.join(DATOS, 'medios'); fs.writeFileSync(path.join(medios, 'largo.mp4'), Buffer.alloc(20e6));
   for (const range of [undefined, 'bytes=0-']) await new Promise((ok, mal) => { const r = http.get({ host: '127.0.0.1', port: PUERTO, path: '/medios/largo.mp4', headers: { host: `localhost:${PUERTO}`, ...(range && { range }) } }, (x) => { assert.equal(x.statusCode, range ? 206 : 200); x.once('data', () => { r.destroy(); ok(); }); }); r.on('error', (e) => (e.code === 'ECONNRESET' ? ok() : mal(e))); });

@@ -31,11 +31,11 @@ const MORPH = { duration: 0.3, ease: [0.77, 0, 0.175, 1] as [number, number, num
 const CHECK = 'M7.5 12.25 10.5 15.25 16.75 8.75';
 const CROSS = 'M8.5 8.5 15.5 15.5M15.5 8.5 8.5 15.5';
 const TEXT: Record<StatusMarkStatus, string> = {
-  pending: 'Pending',
-  running: 'In progress',
-  done: 'Completed',
-  failed: 'Failed',
-  cancelled: 'Cancelled'
+  pending: 'Pendiente',
+  running: 'En curso',
+  done: 'Terminado',
+  failed: 'Falló',
+  cancelled: 'Cancelado'
 };
 const IDLE_DASH = 0.3;
 const STYLE =

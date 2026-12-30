@@ -31,7 +31,9 @@ El criterio de cada quien está en `.claude/agents/`. Léelo antes de escribir e
 
 Si en una conversación la persona termina algo que vale la pena contar, ofrécele guardarlo con `registrar_logro`.
 
-El panel se abre con `ABRIR MI EQUIPO.bat`, en http://localhost:4545.
+El panel se abre con `ABRIR MI EQUIPO.bat`, en http://localhost:4545. La primera pantalla es su oficina virtual: ahí se ve qué hace cada miembro del equipo.
+
+El contenido empieza en cero. Un guion, una idea o una publicación existe solo si la persona lo pidió; no se crean de relleno para que el panel se vea lleno. Los borradores del comienzo están apartados: el botón "Traerlos de vuelta", al final de Mi oficina, los devuelve.
 
 ## El código
 
@@ -41,7 +43,8 @@ El servidor corre con Node 24, sin dependencias. La interfaz es React: se edita 
 - `server/conectores/`: Buffer, Instagram, LinkedIn y Perplexity, por sus API oficiales.
 - `server/rutinas.mjs`: lo que pasa solo. Buffer gratis da unas 3.000 consultas al mes; `freno()` las reparte.
 - `server/mcp.mjs`: las herramientas que ve Claude.
-- `pagina/src/panel/muestra/`: los datos de ejemplo. `npm run armar:vitrina` hace con ellos `vitrina/`, lo único que Vercel pone en internet (`vercel.json` y `.vercelignore`). El panel de verdad no pide contraseña: no se sube.
+- `pagina/src/panel/equipo.ts`: lo que la oficina dice de cada quien. Si cambia una rutina o un permiso en `server/`, se cambia también ahí.
+- `pagina/src/panel/muestra/`: el servidor de mentira y los datos de ejemplo. `npm run armar:vitrina` hace con ellos `vitrina/`, que abre en cero y es lo único que Vercel pone en internet (`vercel.json` y `.vercelignore`). El panel de verdad no pide contraseña: no se sube.
 - `web/`: la interfaz anterior. `EQUIPO_WEB=viejo` la vuelve a abrir.
 - `datos/`: su base, sus videos y `contenido-inicial.mjs`, con sus guiones y borradores. No se borra ni se sube a ninguna parte.
 - `marca/`: su manual, su plan y la propuesta de la herramienta. Léelos antes de decidir sobre estilo, fases o costos.

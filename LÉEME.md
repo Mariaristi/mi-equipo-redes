@@ -6,6 +6,8 @@ Tu panel para TikTok, Instagram y LinkedIn, con diez agentes que buscan, escribe
 
 Doble clic en **ABRIR MI EQUIPO**. Se abre en tu navegador, en http://localhost:4545.
 
+Lo primero que ves es tu oficina: cada quien en su sala, con lo que hace escrito al lado. Toca a alguien para saber qué necesita, qué te deja y en qué anda, o para pedirle algo.
+
 Queda una ventana negra abierta: es el panel funcionando. Déjala ahí mientras lo uses y ciérrala cuando termines. Todo vive en este computador.
 
 ## Tu primera media hora
@@ -14,13 +16,14 @@ Queda una ventana negra abierta: es el panel funcionando. Déjala ahí mientras 
 2. **Confirma lo que ya sé de ti** (Mi archivo). Lo que dice "Por confirmar" es una suposición mía.
 3. **Trae tus referentes** (Estilos). Pega los enlaces de los videos que te gustan y las cuentas de tu competencia. Si subes el archivo del video, Greta lo desarma corte por corte.
 4. **Conecta Buffer** (Conexiones, en el menú de tu nombre). Es gratis y con eso ya puedes programar, traer comentarios y ver números.
-5. **Graba tu primer video** (Guionista). El teleprompter y la referencia están ahí mismo.
+5. **Pide tu primer guion** (Nueva idea). Cuéntale el tema a Tomás. El teleprompter y la referencia te esperan en Guionista.
 
 ## Qué hay en cada pantalla
 
 | Pantalla | Para qué |
 |---|---|
-| **Inicio** | Lo de hoy: qué grabar, qué aprobar y qué responder |
+| **Mi oficina** | Qué hace cada quien, en qué anda y qué le pediste |
+| **Hoy** | Lo del día: qué grabar, qué aprobar y qué responder |
 | **Estratega** | Tus números y qué vale la pena repetir |
 | **Guionista** | Tus guiones, toma por toma, con teleprompter |
 | **Editor** | Tu corte al lado de la referencia, con lo que hay que arreglar |
@@ -32,11 +35,13 @@ Queda una ventana negra abierta: es el panel funcionando. Déjala ahí mientras 
 | **Calendario** y **Material** | Lo que sale cada día y los videos que grabaste |
 | **Mi archivo** y **Estilos** | Lo que tu equipo sabe de ti y los videos que te gustan |
 
-En el menú de tu nombre, abajo a la izquierda, están las notificaciones, tu equipo y sus encargos, las conexiones y el **modo cámara**, que muestra tu oficina a pantalla completa para grabarla sin que se vean tus datos.
+En el menú de tu nombre, abajo a la izquierda, están las notificaciones, las conexiones y el **modo cámara**, que muestra tu oficina a pantalla completa para grabarla sin que se vean tus datos.
 
 ## Pedirles cosas
 
-Toca **Nueva idea**, escribe en la barra de Inicio o usa los botones de cada pantalla. Los pedidos quedan anotados en Tu equipo.
+Toca a alguien en tu oficina, usa **Nueva idea** o los botones de cada pantalla. Los pedidos quedan en cola, al final de Mi oficina.
+
+El panel empieza en cero: nadie te propone temas hasta que los pidas. Si estás en blanco, en Nueva idea toca "Que el equipo me proponga ideas".
 
 Para que los hagan, abre un chat de Claude en esta carpeta y escribe `/atender`. La primera vez, Claude te pregunta si confías en el conector **mi-equipo**: dile que sí.
 

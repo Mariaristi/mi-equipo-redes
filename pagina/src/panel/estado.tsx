@@ -24,7 +24,7 @@ const Contexto = createContext<Panel | null>(null);
 export const usePanel = () => { const p = useContext(Contexto); if (!p) throw new Error("Falta el panel"); return p; };
 
 const SOLO_MUESTRA = process.env.NEXT_PUBLIC_MUESTRA === "1";
-const VISTAS = ["inicio", "estadisticas", "edicion", "carruseles", "ganchos", "guiones", "comentarios", "linkedin", "historias", "radar", "calendario", "material", "estilo", "referentes", "conexiones", "notificaciones", "equipo"];
+const VISTAS = ["oficina", "inicio", "estadisticas", "edicion", "carruseles", "ganchos", "guiones", "comentarios", "linkedin", "historias", "radar", "calendario", "material", "estilo", "referentes", "conexiones", "notificaciones"];
 
 export function leerRuta(hash: string): Ruta {
   const [camino, q = ""] = hash.replace(/^#\/?/, "").split("?");
@@ -32,8 +32,8 @@ export function leerRuta(hash: string): Ruta {
   const params = new URLSearchParams(q);
   // Los enlaces viejos de las notificaciones siguen llevando a su sitio.
   if (vista === "guiones" && params.get("ver") === "video") return { vista: "edicion", id, sub, q: params };
-  if (vista === "inicio" && params.get("ver") === "encargos") return { vista: "equipo", id: "", sub: "", q: params };
-  return { vista: VISTAS.includes(vista) ? vista : "inicio", id, sub, q: params };
+  if (vista === "equipo" || (vista === "inicio" && params.get("ver") === "encargos")) { if (!params.has("ver")) params.set("ver", "encargos"); return { vista: "oficina", id: "", sub: "", q: params }; }
+  return { vista: VISTAS.includes(vista) ? vista : "oficina", id, sub, q: params };
 }
 
 export const QUIEN: Record<string, string> = { linkedin: "Julia", historias: "Luna", respuestas: "Pipe", guion: "Tomás", edicion: "Vera", semana: "Abril", metricas: "Iris", radar: "Simón", referencia: "Greta", estilo: "Olmo", libre: "Abril" };
@@ -44,7 +44,7 @@ export function Proveedor({ children, alCargar, alFallar }: { children: ReactNod
   const [fuente, setFuente] = useState<Fuente | null>(null);
   const [d, setD] = useState<Todo | null>(null);
   const [error, setError] = useState("");
-  const [ruta, setRuta] = useState<Ruta>({ vista: "inicio", id: "", sub: "", q: new URLSearchParams() });
+  const [ruta, setRuta] = useState<Ruta>({ vista: "oficina", id: "", sub: "", q: new URLSearchParams() });
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [pregunta, setPregunta] = useState<Abierta | null>(null);
   const [pieza, setPieza] = useState<number | null>(null);
@@ -53,10 +53,10 @@ export function Proveedor({ children, alCargar, alFallar }: { children: ReactNod
 
   const elegir = useCallback(async (m: Fuente["modo"]) => {
     if (m === "panel") { setFuente(real); return; }
-    const { crearMuestra } = await import("./muestra/fuente"); setFuente(crearMuestra());
+    const { crearMuestra } = await import("./muestra/fuente"); setFuente(crearMuestra(m === "cero"));
   }, []);
   useEffect(() => {
-    let m: Fuente["modo"] = SOLO_MUESTRA ? "muestra" : "panel";
+    let m: Fuente["modo"] = SOLO_MUESTRA ? "cero" : "panel";
     try { if (localStorage.getItem("modo") === "muestra") m = "muestra"; } catch { /* sin almacenamiento */ }
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void elegir(m);
@@ -86,7 +86,8 @@ export function Proveedor({ children, alCargar, alFallar }: { children: ReactNod
     const leer = () => { setRuta(leerRuta(location.hash)); setPieza(null); setIdea(null); };
     leer(); addEventListener("hashchange", leer); return () => removeEventListener("hashchange", leer);
   }, []);
-  const clave = `${ruta.vista}/${ruta.id}`; const antes = useRef("");
+  // En la oficina se pasa de una sala a otra sin salir de ella: la pantalla se queda donde está.
+  const clave = ruta.vista === "oficina" ? "oficina" : `${ruta.vista}/${ruta.id}`; const antes = useRef("");
   useEffect(() => { if (antes.current && antes.current !== clave) { scrollTo(0, 0); document.getElementById("contenido")?.focus({ preventScroll: true }); } antes.current = clave; }, [clave]);
 
   const ir = useCallback((h: string) => { location.hash = h; }, []);
@@ -97,10 +98,10 @@ export function Proveedor({ children, alCargar, alFallar }: { children: ReactNod
     await fuente.api("/encargos", { tipo, pedido: texto, titulo: extra.titulo || texto, datos: extra.datos || {} });
     const m = datos.current?.conexiones.motor; const listo = Boolean(m?.instalado && m.conSesion);
     if (listo && !m?.encendido) fuente.api("/motor/trabajar", {}).catch(() => {});
-    avisar(listo ? `${QUIEN[tipo]} ya lo está haciendo.` : `Quedó anotado para ${QUIEN[tipo]}.`, { enlace: "#/equipo", etiqueta: listo ? "Ver" : "Cómo se hace" });
+    avisar(listo ? `${QUIEN[tipo]} ya lo está haciendo.` : `Quedó anotado para ${QUIEN[tipo]}.`, { enlace: "#/oficina?ver=encargos", etiqueta: listo ? "Ver" : "Cómo se hace" });
     await recargar();
   }, [fuente, avisar, recargar]);
-  const cambiarModo = useCallback((m: Fuente["modo"]) => { try { localStorage.setItem("modo", m); } catch { /* sin almacenamiento */ } setD(null); setError(""); location.hash = "#/inicio"; void elegir(m); }, [elegir]);
+  const cambiarModo = useCallback((m: Fuente["modo"]) => { try { localStorage.setItem("modo", m); } catch { /* sin almacenamiento */ } setD(null); setError(""); location.hash = "#/oficina"; void elegir(m); }, [elegir]);
 
   const valor = useMemo<Panel | null>(() => (d && fuente ? {
     d, ruta, modo: fuente.modo, soloMuestra: SOLO_MUESTRA, api: fuente.api, subir: fuente.subir, medio: fuente.medio, ir, recargar, avisar, preguntar, copiar, pedir, cambiarModo,

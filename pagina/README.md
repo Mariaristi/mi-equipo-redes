@@ -13,11 +13,13 @@ React con Next.js. No corre sola: `npm run armar`, desde la carpeta principal, l
 
 3. Cambia lo que quieras en `src/panel/` y corre `npm run armar`.
 
-`npm run armar:vitrina` hace lo mismo con datos de ejemplo, en `vitrina/`. Esa es la versión que Vercel pone en internet.
+`npm run armar:vitrina` hace lo mismo sin servidor, en `vitrina/`: empieza en cero y también se puede ver con datos de ejemplo. Esa es la versión que Vercel pone en internet.
 
 ## Dónde está cada cosa
 
-- `src/panel/vistas/`: una pantalla por archivo.
+- `src/panel/vistas/`: una pantalla por archivo. La primera es `MiOficina.tsx`.
+- `src/panel/equipo.ts`: qué hace, qué necesita y qué deja cada quien. De ahí leen la oficina y el modo cámara.
+- `src/panel/dibujo/oficina.js`: el dibujo de la oficina.
 - `src/panel/muestra/`: los datos de ejemplo y un servidor de mentira que vive en el navegador.
 - `src/panel/estado.tsx`: los datos, las rutas y las acciones que comparten todas las pantallas.
 - `src/components/`: piezas de React Bits. Las gratuitas están aquí, con [su licencia](src/components/LICENSE-react-bits.md).

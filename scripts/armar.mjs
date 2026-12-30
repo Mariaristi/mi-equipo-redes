@@ -1,6 +1,6 @@
 // Convierte pagina/ (React) en archivos sueltos que el panel puede servir.
 //   npm run armar            -> panel/     tu panel, con tus datos
-//   npm run armar:vitrina    -> vitrina/   el mismo panel con datos de ejemplo, para mostrar en internet
+//   npm run armar:vitrina    -> vitrina/   el mismo panel sin servidor, en cero o con datos de ejemplo, para mostrar en internet
 // El panel no acepta código escrito dentro del HTML (así nadie puede inyectar nada): cada trozo se saca a su propio archivo.
 import { spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
