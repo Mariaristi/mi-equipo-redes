@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { pipeline } from 'node:stream';
+import { CERROJO } from './cerrojo.mjs';
 import { MEDIOS, PUERTO, RAIZ } from './config.mjs';
 import { db } from './db.mjs';
 import { completarPortadas, RUTAS, recibirArchivo } from './api.mjs';
@@ -20,9 +21,6 @@ const PERMITIDOS = new Set([`localhost:${PUERTO}`, `127.0.0.1:${PUERTO}`]);
 
 const json = (res, estado, cuerpo) => { const b = JSON.stringify(cuerpo); res.writeHead(estado, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(b); };
 
-// El panel solo ejecuta su propio código, y ninguna otra página puede mostrarlo dentro de sí para robarte un clic.
-const CERROJO = ["default-src 'self'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", "font-src 'self' https://fonts.gstatic.com", "img-src 'self' data: blob: https:", "media-src 'self' blob: https:",
-  'frame-src https://www.tiktok.com https://www.instagram.com https://www.youtube-nocookie.com', "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'"].join('; ');
 
 // Si el navegador se va a la mitad de un video, el archivo se cierra: en Windows, uno abierto no deja cambiar su carpeta,
 // y "npm run armar" fallaría con el panel andando.

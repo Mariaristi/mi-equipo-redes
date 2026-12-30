@@ -13,7 +13,7 @@ React con Next.js. No corre sola: `npm run armar`, desde la carpeta principal, l
 
 3. Cambia lo que quieras en `src/panel/` y corre `npm run armar`.
 
-`npm run armar:vitrina` hace lo mismo con datos de ejemplo, en `vitrina/`. Esa es la versión que se puede mostrar en internet.
+`npm run armar:vitrina` hace lo mismo con datos de ejemplo, en `vitrina/`. Esa es la versión que Vercel pone en internet.
 
 ## Dónde está cada cosa
 

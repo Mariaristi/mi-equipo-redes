@@ -27,6 +27,12 @@ test('si el navegador se va a la mitad de un video, el archivo queda libre', asy
   assert.ok(await hasta(mover, 3000), 'un archivo quedó abierto'); fs.rmSync(path.join(medios, 'largo.mp4'));
 });
 
+test('en internet va solo la versión de ejemplo, con el mismo cerrojo del panel', async () => {
+  const { CERROJO } = await import('../server/cerrojo.mjs'); const v = JSON.parse(fs.readFileSync(path.join(RAIZ, 'vercel.json'), 'utf8')); const cab = Object.fromEntries(v.headers.find((h) => h.source === '/(.*)').headers.map((h) => [h.key, h.value]));
+  assert.equal(v.outputDirectory, 'vitrina'); assert.equal(cab['Content-Security-Policy'], CERROJO); assert.equal(cab['X-Robots-Tag'], 'noindex'); assert.equal((await pedir('/')).cab['content-security-policy'], CERROJO);
+  assert.deepEqual(fs.readFileSync(path.join(RAIZ, '.vercelignore'), 'utf8').split(/\r?\n/).filter((l) => l && !l.startsWith('#')), ['/*', '!/vitrina', '!/vercel.json']);
+});
+
 // Tailwind no lee lo que está en .gitignore: si nadie nombra esas piezas en globals.css, el muro sale gris.
 test('el panel armado trae los estilos de todas sus piezas', () => {
   const css = fs.readdirSync(path.join(RAIZ, 'panel', '_next'), { recursive: true }).filter((f) => String(f).endsWith('.css')).map((f) => fs.readFileSync(path.join(RAIZ, 'panel', '_next', String(f)), 'utf8')).join('');

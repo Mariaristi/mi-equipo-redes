@@ -41,7 +41,7 @@ El servidor corre con Node 24, sin dependencias. La interfaz es React: se edita 
 - `server/conectores/`: Buffer, Instagram, LinkedIn y Perplexity, por sus API oficiales.
 - `server/rutinas.mjs`: lo que pasa solo. Buffer gratis da unas 3.000 consultas al mes; `freno()` las reparte.
 - `server/mcp.mjs`: las herramientas que ve Claude.
-- `pagina/src/panel/muestra/`: los datos de ejemplo. `npm run armar:vitrina` hace con ellos la versión que se puede mostrar en internet, en `vitrina/`.
+- `pagina/src/panel/muestra/`: los datos de ejemplo. `npm run armar:vitrina` hace con ellos `vitrina/`, lo único que Vercel pone en internet (`vercel.json` y `.vercelignore`). El panel de verdad no pide contraseña: no se sube.
 - `web/`: la interfaz anterior. `EQUIPO_WEB=viejo` la vuelve a abrir.
 - `datos/`: su base, sus videos y `contenido-inicial.mjs`, con sus guiones y borradores. No se borra ni se sube a ninguna parte.
 - `marca/`: su manual, su plan y la propuesta de la herramienta. Léelos antes de decidir sobre estilo, fases o costos.

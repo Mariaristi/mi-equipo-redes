@@ -22,5 +22,6 @@ La guía completa está en [LÉEME.md](LÉEME.md).
 | `server/` | El servidor, las reglas y las conexiones oficiales con cada red. Sin dependencias |
 | `pagina/` | La interfaz, en React |
 | `panel/` | La interfaz ya armada, que es la que abre el servidor |
+| `vitrina/` | La misma interfaz con datos de ejemplo. Es lo único que Vercel pone en internet |
 | `.claude/` | Los diez agentes y sus habilidades para Claude Code |
 | `tests/` | Pruebas (`npm test`) y un panel con datos inventados (`npm run prueba`) |

@@ -3,3 +3,4 @@
 *.sh text eol=lf
 # Archivos armados: se guardan tal cual y no cuentan como código escrito a mano
 panel/** -text linguist-generated=true
+vitrina/** -text linguist-generated=true
