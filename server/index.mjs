@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import { pipeline } from 'node:stream';
 import { MEDIOS, PUERTO, RAIZ } from './config.mjs';
 import { db } from './db.mjs';
 import { completarPortadas, RUTAS, recibirArchivo } from './api.mjs';
@@ -23,6 +24,9 @@ const json = (res, estado, cuerpo) => { const b = JSON.stringify(cuerpo); res.wr
 const CERROJO = ["default-src 'self'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", "font-src 'self' https://fonts.gstatic.com", "img-src 'self' data: blob: https:", "media-src 'self' blob: https:",
   'frame-src https://www.tiktok.com https://www.instagram.com https://www.youtube-nocookie.com', "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'"].join('; ');
 
+// Si el navegador se va a la mitad de un video, el archivo se cierra: en Windows, uno abierto no deja cambiar su carpeta,
+// y "npm run armar" fallaría con el panel andando.
+const mandar = (archivo, res, tramo) => pipeline(fs.createReadStream(archivo, tramo), res, () => {});
 function servirArchivo(req, res, base, nombre, { cache = 'no-cache' } = {}) {
   const archivo = path.normalize(path.join(base, nombre));
   if (!archivo.startsWith(base + path.sep) || path.basename(archivo).startsWith('.')) return json(res, 404, { error: 'No existe.' });
@@ -34,10 +38,10 @@ function servirArchivo(req, res, base, nombre, { cache = 'no-cache' } = {}) {
     const ini = m[1] ? Number(m[1]) : Math.max(0, info.size - Number(m[2])); const fin = m[1] && m[2] ? Math.min(Number(m[2]), info.size - 1) : info.size - 1;
     if (ini >= info.size || ini > fin) { res.writeHead(416, { 'content-range': `bytes */${info.size}` }); return res.end(); }
     res.writeHead(206, { ...cab, 'content-range': `bytes ${ini}-${fin}/${info.size}`, 'content-length': fin - ini + 1 });
-    return fs.createReadStream(archivo, { start: ini, end: fin }).pipe(res);
+    return mandar(archivo, res, { start: ini, end: fin });
   }
   res.writeHead(200, { ...cab, 'content-length': info.size });
-  return req.method === 'HEAD' ? res.end() : fs.createReadStream(archivo).pipe(res);
+  return req.method === 'HEAD' ? res.end() : mandar(archivo, res);
 }
 
 async function leerCuerpo(req) {

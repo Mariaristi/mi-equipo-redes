@@ -2,6 +2,12 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* Tailwind se salta lo que está en .gitignore, y ahí están las piezas de React Bits Pro.
+   Sin nombrarlas una por una, el panel se arma sin sus estilos y el muro sale gris. */
+@source "../components/silk-waves.tsx";
+@source "../components/tilted-tiles.tsx";
+@source "../components/card-spread.tsx";
+
 /* Tus colores: blanco, rosado claro y el rosado y amarillo de tu foto. Todo el panel sale de aquí. */
 :root {
   --lienzo: #fffafc;
@@ -112,6 +118,10 @@
 
 @layer base {
   * { border-color: var(--linea); }
+  /* Un texto largo se recorta dentro de su tarjeta: nunca ensancha la página. */
+  :where(.grid) > * { min-width: 0; }
+  /* Los filtros no se aprietan: si no caben, se deslizan. */
+  :where(.inline-grid[role="radiogroup"]) { flex: none; }
   html { -webkit-text-size-adjust: 100%; scroll-padding-top: 24px; }
   body {
     margin: 0; min-height: 100dvh; color: var(--tinta); background: var(--lienzo);

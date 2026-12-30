@@ -146,7 +146,7 @@ export function Portada({ imagen, video, texto = "", tono = 0, alto = "centro", 
 export function Medio({ nombre, className, titulo, controles }: { nombre: string; className?: string; titulo?: string; controles?: boolean }) {
   const { medio } = usePanel();
   // eslint-disable-next-line @next/next/no-img-element
-  return esVideo(nombre) ? <video src={medio(nombre)} className={className} controls={controles} playsInline muted={!controles} preload="metadata" /> : <img src={medio(nombre)} alt={titulo || ""} className={className} loading="lazy" decoding="async" />;
+  return esVideo(nombre) ? <video src={`${medio(nombre)}#t=0.1`} className={className} controls={controles} playsInline muted={!controles} preload="metadata" /> : <img src={medio(nombre)} alt={titulo || ""} className={className} loading="lazy" decoding="async" />;
 }
 
 // ————— Soltar o elegir archivos —————
@@ -154,7 +154,7 @@ export function SoltarArchivos({ aceptar, varios, alElegir, children, className,
   const [encima, setEncima] = useState(false); const id = useId();
   const tomar = useCallback((l: FileList | null) => { const f = [...(l || [])]; if (f.length) alElegir(varios ? f : f.slice(0, 1)); }, [alElegir, varios]);
   return (
-    <label htmlFor={id} data-encima={encima || undefined} className={cx("block cursor-pointer transition-colors focus-within:outline-2 focus-within:outline-tinta", disabled && "pointer-events-none opacity-60", className)}
+    <label htmlFor={id} data-encima={encima || undefined} className={cx("relative block cursor-pointer transition-colors focus-within:outline-2 focus-within:outline-tinta", disabled && "pointer-events-none opacity-60", className)}
       onDragOver={(e) => { e.preventDefault(); setEncima(true); }} onDragLeave={() => setEncima(false)} onDrop={(e) => { e.preventDefault(); setEncima(false); tomar(e.dataTransfer.files); }}>
       <input id={id} type="file" accept={aceptar} multiple={varios} disabled={disabled} className="sr-only" onChange={(e) => { tomar(e.target.files); e.target.value = ""; }} />{children}
     </label>

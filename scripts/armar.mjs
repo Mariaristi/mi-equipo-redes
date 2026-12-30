@@ -31,6 +31,10 @@ for (const f of fs.readdirSync(SALIDA)) if (/\.txt$/.test(f) && f !== 'robots.tx
 
 // Se arma aparte y se cambia de un solo golpe, para no dejar el panel a medias.
 const nueva = `${DESTINO}.nueva`; const vieja = `${DESTINO}.vieja`; for (const x of [nueva, vieja]) fs.rmSync(x, { recursive: true, force: true });
-fs.cpSync(SALIDA, nueva, { recursive: true }); if (fs.existsSync(DESTINO)) fs.renameSync(DESTINO, vieja); fs.renameSync(nueva, DESTINO); fs.rmSync(vieja, { recursive: true, force: true });
+// Windows a veces tiene un archivo abierto un instante (el antivirus, el panel sirviéndolo): se espera y se vuelve a intentar.
+const mover = (de, a) => { for (let i = 1; ; i++) try { return fs.renameSync(de, a); } catch (e) { if (i >= 25 || !['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200); } };
+fs.cpSync(SALIDA, nueva, { recursive: true }); if (fs.existsSync(DESTINO)) mover(DESTINO, vieja);
+try { mover(nueva, DESTINO); } catch (e) { if (!fs.existsSync(DESTINO) && fs.existsSync(vieja)) mover(vieja, DESTINO); throw e; }
+fs.rmSync(vieja, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 const peso = fs.readdirSync(DESTINO, { recursive: true, withFileTypes: true }).filter((x) => x.isFile()).reduce((a, x) => a + fs.statSync(path.join(x.parentPath, x.name)).size, 0);
 console.log(`\n  Listo: ${path.relative(RAIZ, DESTINO)}/ (${(peso / 1e6).toFixed(1)} MB)\n`);

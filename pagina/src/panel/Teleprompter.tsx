@@ -24,21 +24,22 @@ export function Teleprompter({ g, alCerrar }: { g: Guion; alCerrar: () => void }
     };
     addEventListener("keydown", teclas, true); return () => removeEventListener("keydown", teclas, true);
   }, [pinta]);
-  const boton = "inline-flex min-h-11 items-center gap-2 rounded-full bg-white/12 px-4 text-[14.5px] font-semibold text-white hover:bg-white/22 border-0";
+  // En el celular van solo los dibujos, y mientras rueda queda nada más "Pausa": el texto no se tapa.
+  const boton = cx("inline-flex min-h-11 items-center gap-2 rounded-full bg-white/12 px-4 text-[14.5px] font-semibold text-white hover:bg-white/22 border-0 max-sm:min-w-11 max-sm:justify-center max-sm:px-0", anda && "max-sm:hidden");
   return (
     <dialog ref={caja} aria-label={`Teleprompter: ${g.titulo}`} onCancel={(x) => { x.preventDefault(); alCerrar(); }} className="teleprompter fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden border-0 bg-noche p-0 text-white">
       <div className="absolute inset-x-0 top-0 z-10 h-1.5 bg-white/10"><i ref={barra} className="block h-full origin-left bg-mantequilla" style={{ transform: "scaleX(0)" }} /></div>
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[33%] z-10 mx-auto flex max-w-[1120px] justify-between px-4 text-mantequilla"><Play size={18} fill="currentColor" /><Play size={18} fill="currentColor" className="rotate-180" /></div>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[33%] z-10 mx-auto flex max-w-[1120px] justify-between px-4 text-mantequilla max-sm:px-1 max-sm:[&>svg]:size-3.5"><Play size={18} fill="currentColor" /><Play size={18} fill="currentColor" className="rotate-180" /></div>
       <div className={cx("absolute inset-0 mx-auto max-w-[1000px] px-10 max-sm:px-6", espejo && "[transform:scaleX(-1)]")}>
         <div ref={rollo} className="will-change-transform"><div className="h-[30dvh]" />{lineas.map((l, i) => <p key={i} className="mb-[.7em] text-[clamp(34px,5.6vw,76px)] font-medium leading-[1.16] tracking-[-.02em]">{l.texto}<small className="mt-2 block text-[17px] font-medium leading-snug tracking-normal text-white/55">{l.pantalla}</small></p>)}<div className="h-[72dvh]" /></div>
       </div>
       <footer className="absolute inset-x-0 bottom-0 z-10 flex flex-wrap items-center justify-center gap-2 bg-gradient-to-t from-noche via-noche/90 to-transparent px-4 pb-6 pt-14">
         <button type="button" autoFocus onClick={() => setAnda(!anda)} className="inline-flex min-h-12 min-w-[120px] items-center justify-center gap-2 rounded-full border-0 bg-mantequilla px-6 text-[16px] font-semibold text-tinta">{anda ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}{anda ? "Pausa" : "Andar"}</button>
-        <button type="button" className={boton} onClick={() => { e.current.y = 0; pinta(); }}><RotateCcw size={17} />Al principio</button>
-        <label className="inline-flex min-h-11 items-center gap-3 rounded-full bg-white/12 px-4 text-[14px] font-medium">Lento<input type="range" min={0.5} max={1.8} step={0.05} value={vel} onChange={(x) => setVel(Number(x.target.value))} aria-label="Velocidad" className="w-[130px] accent-[#f4db49]" />Rápido</label>
-        <button type="button" className={boton} aria-pressed={espejo} onClick={() => setEspejo(!espejo)}><FlipHorizontal2 size={17} />Espejo</button>
-        <button type="button" className={boton} onClick={() => caja.current?.requestFullscreen?.().catch(() => {})}><Maximize size={17} />Pantalla completa</button>
-        <button type="button" className={boton} onClick={alCerrar}><X size={17} />Salir</button>
+        <button type="button" className={boton} onClick={() => { e.current.y = 0; pinta(); }}><RotateCcw size={17} /><span className="max-sm:sr-only">Al principio</span></button>
+        <label className={cx("inline-flex min-h-11 items-center gap-3 rounded-full bg-white/12 px-4 text-[14px] font-medium max-sm:order-last", anda && "max-sm:hidden")}>Lento<input type="range" min={0.5} max={1.8} step={0.05} value={vel} onChange={(x) => setVel(Number(x.target.value))} aria-label="Velocidad" className="w-[130px] accent-[#f4db49]" />Rápido</label>
+        <button type="button" className={boton} aria-pressed={espejo} onClick={() => setEspejo(!espejo)}><FlipHorizontal2 size={17} /><span className="max-sm:sr-only">Espejo</span></button>
+        <button type="button" className={boton} onClick={() => caja.current?.requestFullscreen?.().catch(() => {})}><Maximize size={17} /><span className="max-sm:sr-only">Pantalla completa</span></button>
+        <button type="button" className={boton} onClick={alCerrar}><X size={17} /><span className="max-sm:sr-only">Salir</span></button>
       </footer>
     </dialog>
   );

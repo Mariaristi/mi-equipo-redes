@@ -63,7 +63,7 @@ export function MapaSemanas({ videos, mejor }: { videos: Dato[]; mejor?: number 
         {DIAS.map((n, i) => { const x = dias[i]; return [
           <span key={`n${i}`} className={cx("text-[13px]", i === mejor ? "font-semibold" : "text-humo")}>{n}</span>,
           ...semanas.map((s) => { const f = new Date(s); f.setDate(f.getDate() + i); const l = celdas.get(f.toDateString()) || []; const v = l.reduce((a, k) => a + k.valor, 0); const t = l.length ? `${fechaLarga(f)}: ${numero(v)} vistas en ${plural(l.length, "video", "videos")}` : ""; return <span key={+f} title={t || undefined} onPointerEnter={() => setDice(t)} className="h-[26px] rounded-[7px]" style={{ background: l.length ? nivel(v, max) : "rgba(42,23,34,.04)" }} />; }),
-          <span key={`b${i}`} className="flex items-center gap-2 pl-3">{x.n > 0 && <><i className="h-[10px] rounded-r-[4px]" style={{ width: `${Math.max(3, (x.vistas / tope) * 58)}%`, background: i === mejor ? FUERTE : SUAVE }} /><span className={cx("text-[12.5px] tabular-nums", i === mejor ? "font-semibold" : "text-humo")}>{corto(x.vistas)}</span></>}</span>,
+          <span key={`b${i}`} className="flex items-center gap-2 pl-3">{x.n > 0 && <><i className="h-[10px] rounded-r-[4px]" style={{ width: `${Math.max(3, (x.vistas / tope) * 58)}%`, background: i === mejor ? FUERTE : SUAVE }} /><span className={cx("whitespace-nowrap text-[12.5px] tabular-nums", i === mejor ? "font-semibold" : "text-humo")}>{corto(x.vistas)}</span></>}</span>,
         ]; })}
       </div>
       <p className="menor mt-3 min-h-[20px]">{dice || "Cada cuadro es un día. Entre más oscuro, más vistas. A la derecha, lo típico de cada día."}</p>

@@ -20,6 +20,19 @@ after(async () => { panel.kill(); await new Promise((ok) => panel.on('exit', ok)
 
 test('abre con todo sembrado', async () => { const { j } = await pedir('/api/todo'); assert.equal(j.guiones.length, GUIONES.length); assert.equal(j.estado.equipo.length, 10); assert.ok(j.guiones.every((g) => g.tomas.every((t) => t.refs.length)), 'cada toma muestra su referencia'); assert.equal((await pedir('/')).estado, 200); });
 
+test('si el navegador se va a la mitad de un video, el archivo queda libre', async () => {
+  const medios = path.join(DATOS, 'medios'); fs.writeFileSync(path.join(medios, 'largo.mp4'), Buffer.alloc(20e6));
+  for (const range of [undefined, 'bytes=0-']) await new Promise((ok, mal) => { const r = http.get({ host: '127.0.0.1', port: PUERTO, path: '/medios/largo.mp4', headers: { host: `localhost:${PUERTO}`, ...(range && { range }) } }, (x) => { assert.equal(x.statusCode, range ? 206 : 200); x.once('data', () => { r.destroy(); ok(); }); }); r.on('error', (e) => (e.code === 'ECONNRESET' ? ok() : mal(e))); });
+  const mover = () => { try { fs.renameSync(medios, medios + '-otra'); fs.renameSync(medios + '-otra', medios); return true; } catch { return false; } };
+  assert.ok(await hasta(mover, 3000), 'un archivo quedó abierto'); fs.rmSync(path.join(medios, 'largo.mp4'));
+});
+
+// Tailwind no lee lo que está en .gitignore: si nadie nombra esas piezas en globals.css, el muro sale gris.
+test('el panel armado trae los estilos de todas sus piezas', () => {
+  const css = fs.readdirSync(path.join(RAIZ, 'panel', '_next'), { recursive: true }).filter((f) => String(f).endsWith('.css')).map((f) => fs.readFileSync(path.join(RAIZ, 'panel', '_next', String(f)), 'utf8')).join('');
+  for (const estilo of ['data-\\[loaded\\]\\:opacity-100', '.bg-cover']) assert.ok(css.includes(estilo), `falta ${estilo}`);
+});
+
 test('ninguna otra página puede usarlo', async () => {
   assert.equal((await pedir('/api/todo', { cabeceras: { host: 'pagina-mala.com' } })).estado, 403); assert.equal((await mandar('/api/ajustes', { nombre: 'x' }, {})).estado, 403); assert.equal((await mandar('/api/ajustes', { nombre: 'x' }, { 'x-equipo': '1', origin: 'https://pagina-mala.com' })).estado, 403); assert.equal((await mandar('/api/ajustes', { nombre: 'x' }, { 'x-equipo': '1', origin: 'null' })).estado, 403);
   assert.equal((await pedir('/api/todo', { cabeceras: { 'sec-fetch-site': 'cross-site' } })).estado, 403); assert.equal((await pedir('/api/todo', { cabeceras: { 'sec-fetch-site': 'same-site' } })).estado, 403); assert.equal((await pedir('/api/todo', { cabeceras: { 'sec-fetch-site': 'same-origin' } })).estado, 200); assert.equal((await mandar('/api/ajustes', { nombre: 'Mi nombre' }, { 'x-equipo': '1', origin: `http://localhost:${PUERTO}` })).estado, 200);
