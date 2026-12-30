@@ -1,0 +1,23 @@
+# La interfaz del panel
+
+React con Next.js. No corre sola: `npm run armar`, desde la carpeta principal, la convierte en archivos sueltos y los deja en `panel/`, que es lo que abre el servidor.
+
+## Para cambiarla
+
+1. Instala las dependencias: `npm install` dentro de `pagina/`.
+2. Vuelve a poner las tres piezas de React Bits Pro. Son de pago y no están en el repositorio. Con tu llave en `.env.local`, como `REACTBITS_LICENSE_KEY`, corre desde la carpeta principal:
+
+   ```
+   npx shadcn@latest add @reactbits-starter/silk-waves-tw @reactbits-starter/tilted-tiles-tw @reactbits-starter/card-spread-tw --cwd pagina
+   ```
+
+3. Cambia lo que quieras en `src/panel/` y corre `npm run armar`.
+
+`npm run armar:vitrina` hace lo mismo con datos de ejemplo, en `vitrina/`. Esa es la versión que se puede mostrar en internet.
+
+## Dónde está cada cosa
+
+- `src/panel/vistas/`: una pantalla por archivo.
+- `src/panel/muestra/`: los datos de ejemplo y un servidor de mentira que vive en el navegador.
+- `src/panel/estado.tsx`: los datos, las rutas y las acciones que comparten todas las pantallas.
+- `src/components/`: piezas de React Bits. Las gratuitas están aquí, con [su licencia](src/components/LICENSE-react-bits.md).

@@ -1,0 +1,5 @@
+* text=auto
+*.bat text eol=crlf
+*.sh text eol=lf
+# Archivos armados: se guardan tal cual y no cuentan como código escrito a mano
+panel/** -text linguist-generated=true

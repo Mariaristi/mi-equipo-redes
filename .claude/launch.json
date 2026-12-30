@@ -1,0 +1,10 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "mi-equipo", "runtimeExecutable": "node", "runtimeArgs": ["server/index.mjs"], "port": 4545 },
+    { "name": "pagina", "runtimeExecutable": "node", "runtimeArgs": ["pagina/node_modules/next/dist/bin/next", "dev", "pagina", "--port", "4550", "--hostname", "localhost"], "port": 4550 },
+    { "name": "pruebas", "runtimeExecutable": "node", "runtimeArgs": ["tests/entorno.mjs"], "port": 4546 },
+    { "name": "pruebas-vacio", "runtimeExecutable": "node", "runtimeArgs": ["tests/entorno.mjs", "--vacio"], "port": 4547 },
+    { "name": "pruebas-peor", "runtimeExecutable": "node", "runtimeArgs": ["tests/entorno.mjs", "--peor"], "port": 4548 }
+  ]
+}

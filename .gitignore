@@ -1,0 +1,27 @@
+# Llaves y datos personales: nunca salen de este computador
+.env
+.env.*
+!.env.example
+datos/
+node_modules/
+*.log
+tests/.datos-prueba/
+tests/.tmp-*/
+.vercel/
+.claude/settings.local.json
+
+# Tus documentos de marca y las capturas de otros creadores: fuera mientras el repositorio sea público
+marca/
+
+# React Bits Pro: su licencia no deja publicar estas piezas. Cómo volver a instalarlas: pagina/README.md
+pagina/src/components/silk-waves.tsx
+pagina/src/components/tilted-tiles.tsx
+pagina/src/components/card-spread.tsx
+pagina/src/components/hero-1.tsx
+pagina/src/components/ai-chat-1.tsx
+pagina/.claude/skills/
+pagina/prompts/
+pagina/recipes/
+
+# Sale de: npm run armar:vitrina
+vitrina/

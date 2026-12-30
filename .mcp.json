@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "mi-equipo": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PROJECT_DIR:-.}/server/mcp.mjs"
+      ]
+    },
+    "shadcn": {
+      "command": "npx",
+      "args": [
+        "shadcn@latest",
+        "mcp"
+      ]
+    }
+  }
+}
