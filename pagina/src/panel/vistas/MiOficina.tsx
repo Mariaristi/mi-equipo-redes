@@ -42,7 +42,7 @@ function Escenario() {
   const pie = p && <><button type="button" className="boton chico" onClick={() => mover(-1)} disabled={i === 0}><ArrowLeft size={15} />{i > 0 ? PUESTOS[i - 1].nombre : "Anterior"}</button><span className="menor flex-1 text-center tabular-nums">{i + 1} de {PUESTOS.length}</span><button type="button" className="boton fuerte chico" onClick={() => mover(1)}>{i < PUESTOS.length - 1 ? <>{PUESTOS[i + 1].nombre}<ArrowRight size={15} /></> : "Terminar"}</button></>;
   return (
     <div ref={caja} className={cx("escenario", ancha && sala && "con-ficha")}>
-      <header className="rotulo"><h1 className="t-1">Tu <b>oficina</b></h1><p>Diez agentes hacen su parte. Tú grabas y apruebas.</p></header>
+      <header className="rotulo"><h1 className="t-1">Tu <b>oficina</b></h1><p>Diez agentes hacen su parte. Tú grabas y apruebas.<span className="toca"> Toca a alguien para ver qué hace.</span></p></header>
       <Maqueta equipo={equipo} datos={datos} sala={ancha ? sala : ""} foco={0.5 - 205 / Math.max(700, ancho)} alto={0.52} letreros={letreros} alTocar={abrir} />
       <div className="leyenda"><p>La línea rosada es el camino de un video: empieza cuando Simón encuentra algo y termina cuando Pipe responde los comentarios.</p><div className="flex flex-wrap gap-2"><button type="button" className="boton" onClick={() => abrir("radar")}><Play size={14} fill="currentColor" />Recorrer la oficina</button><a className="boton quieto" href="#/oficina?ver=camara"><Video size={16} />Modo cámara</a></div></div>
       <Paso />
