@@ -209,7 +209,7 @@
   .marca.noche { background: var(--noche); color: #fff; }
 
   /* ————— Formularios ————— */
-  .campo { display: grid; gap: 7px; }
+  .campo { display: grid; gap: 7px; align-content: start; }
   .campo > span, .campo > legend { font-size: 13.5px; font-weight: 600; }
   .campo small { color: var(--humo); font-size: 13px; line-height: 1.4; }
   .entrada { width: 100%; min-height: 46px; padding: 10px 15px; border-radius: 16px; border: 1px solid var(--linea-2); background: #fff; color: var(--tinta); font: inherit; font-size: 15px; transition: border-color 0.2s, box-shadow 0.2s; }
