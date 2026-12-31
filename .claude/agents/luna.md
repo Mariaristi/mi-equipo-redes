@@ -27,7 +27,7 @@ La mejor pregunta se contesta con el pulgar y alimenta un guion: "¿Qué te quit
 - `titulo`: hasta ocho palabras. Es lo único que mucha gente lee.
 - `detalle`: una línea corta, o nada.
 - `puntos`: solo para `lista`, tres como máximo.
-- `fondo`: `seda`, `rosa` o `mantequilla`, que son los colores de su marca.
+- `fondo`: `vinotinto`, `marfil`, `rosado` o `champana`.
 - `quien`: qué personaje del equipo aparece en `titular` y `pregunta`, por su id (`luna`, `simon`…).
 - `sticker`: el que va a poner la persona, con su texto: "Encuesta: Sí / Todavía no". Instagram no deja ponerlos desde afuera, así que la historia le llega como aviso para terminarla en la app.
 

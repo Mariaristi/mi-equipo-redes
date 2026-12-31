@@ -22,6 +22,11 @@ export const deSvg = (dentro: string, vista: string, w: number, h: number) => im
 export const aArchivo = (lienzo: HTMLCanvasElement, nombre: string) => new Promise<File>((ok, mal) => lienzo.toBlob((b) => (b ? ok(new File([b], `${nombre}.jpg`, { type: "image/jpeg" })) : mal(new Error("No pude guardar la imagen."))), "image/jpeg", 0.93));
 export function descargar(archivo: Blob, nombre: string) { const u = URL.createObjectURL(archivo); const a = document.createElement("a"); a.href = u; a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60e3); }
 // Seda pintada a mano: el mismo degradado de las tarjetas del panel.
+export function sedaVino(g: CanvasRenderingContext2D, w: number, h: number) {
+  const base = g.createLinearGradient(0, 0, w * 0.6, h); base.addColorStop(0, "#4a0e20"); base.addColorStop(0.5, "#7a1c38"); base.addColorStop(1, "#4f1023"); g.fillStyle = base; g.fillRect(0, 0, w, h);
+  for (const [x, y, r, c] of [[0.95, 0.06, 0.6, "#9c3a55"], [0.05, 0.62, 0.5, "#8e2644"], [0.8, 1.02, 0.55, "#b8707f"]] as [number, number, number, string][]) { const m = g.createRadialGradient(w * x, h * y, 0, w * x, h * y, Math.max(w, h) * r); m.addColorStop(0, `${c}aa`); m.addColorStop(1, `${c}00`); g.fillStyle = m; g.fillRect(0, 0, w, h); }
+}
+// La seda rosada de antes: la usan los diseños que ya estaban hechos con ella.
 export function seda(g: CanvasRenderingContext2D, w: number, h: number) {
   const base = g.createLinearGradient(0, 0, w * 0.5, h); base.addColorStop(0, "#e84a8b"); base.addColorStop(0.5, "#f27aa6"); base.addColorStop(1, "#fbbf97"); g.fillStyle = base; g.fillRect(0, 0, w, h);
   for (const [x, y, r, c] of [[0.05, 0.03, 0.75, "#f2659f"], [1, 0.12, 0.7, "#ff9f86"], [0.72, 1.04, 0.72, "#f8d968"]] as [number, number, number, string][]) { const m = g.createRadialGradient(w * x, h * y, 0, w * x, h * y, Math.max(w, h) * r); m.addColorStop(0, c); m.addColorStop(1, `${c}00`); g.fillStyle = m; g.fillRect(0, 0, w, h); }

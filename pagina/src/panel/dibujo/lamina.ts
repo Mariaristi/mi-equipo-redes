@@ -1,15 +1,19 @@
 // Dibuja las láminas de un carrusel (1080×1350). Una cinta de seda corre de la primera a la última: al deslizar, sigue.
 import type { Guion, Lamina } from "../tipos";
 import { partirGancho } from "../util";
-import { aArchivo, cargarLetras, cuadrar, escribir, letra, seda } from "./lienzo";
+import { aArchivo, cargarLetras, cuadrar, escribir, letra, seda, sedaVino } from "./lienzo";
 
-interface Estilo { nombre: string; fondo: string; letra: string; suave: string; fuerte: string; cinta: [string, string, string]; seda?: boolean }
+interface Estilo { nombre: string; fondo: string; letra: string; suave: string; fuerte: string; cinta: [string, string, string]; seda?: "vino" | "rosa"; antes?: boolean }
 export const ESTILOS: Record<string, Estilo> = {
-  petalo: { nombre: "Pétalo", fondo: "#FCE4EE", letra: "#2A1722", suave: "#7A3B57", fuerte: "#BD2D6B", cinta: ["#F8D968", "#FFB08A", "#F2659F"] },
-  crema: { nombre: "Crema", fondo: "#FFF5CF", letra: "#2A1722", suave: "#6D5A1E", fuerte: "#BD2D6B", cinta: ["#F2659F", "#FF9F86", "#F8D968"] },
-  blanco: { nombre: "Blanco", fondo: "#FFFFFF", letra: "#2A1722", suave: "#75606D", fuerte: "#D43C7D", cinta: ["#FFB3CF", "#FFC7A8", "#FBE48A"] },
-  seda: { nombre: "Seda", fondo: "#EC5594", letra: "#FFFFFF", suave: "#FFF1F6", fuerte: "#FFF3B8", cinta: ["#FFFFFF", "#FFE3EC", "#FFF3C4"], seda: true },
-  noche: { nombre: "Noche", fondo: "#1E1219", letra: "#FFFFFF", suave: "#D9C3CE", fuerte: "#FFC2D8", cinta: ["#EC5594", "#FF9F86", "#F4DB49"] },
+  marfil: { nombre: "Marfil", fondo: "#F8F1EA", letra: "#24151A", suave: "#6F5558", fuerte: "#7A1C38", cinta: ["#D9A9AF", "#EAD9BD", "#C98F98"] },
+  rosado: { nombre: "Rosado suave", fondo: "#EFDADB", letra: "#3D0D1B", suave: "#74434F", fuerte: "#7A1C38", cinta: ["#C98F98", "#F7EFE8", "#EAD9BD"] },
+  vinotinto: { nombre: "Vinotinto", fondo: "#7a1c38", letra: "#FFFAF6", suave: "#F0D6D6", fuerte: "#EAD9BD", cinta: ["#EBD0D2", "#C98F98", "#EAD9BD"], seda: "vino" },
+  champana: { nombre: "Champaña", fondo: "#EFE2CB", letra: "#3D0D1B", suave: "#6B4B3A", fuerte: "#7A1C38", cinta: ["#C98F98", "#F7EFE8", "#DDB7BB"] },
+  petalo: { nombre: "Pétalo", fondo: "#FCE4EE", letra: "#2A1722", suave: "#7A3B57", fuerte: "#BD2D6B", cinta: ["#F8D968", "#FFB08A", "#F2659F"], antes: true },
+  crema: { nombre: "Crema", fondo: "#FFF5CF", letra: "#2A1722", suave: "#6D5A1E", fuerte: "#BD2D6B", cinta: ["#F2659F", "#FF9F86", "#F8D968"], antes: true },
+  blanco: { nombre: "Blanco", fondo: "#FFFFFF", letra: "#2A1722", suave: "#75606D", fuerte: "#D43C7D", cinta: ["#FFB3CF", "#FFC7A8", "#FBE48A"], antes: true },
+  seda: { nombre: "Seda", fondo: "#EC5594", letra: "#FFFFFF", suave: "#FFF1F6", fuerte: "#FFF3B8", cinta: ["#FFFFFF", "#FFE3EC", "#FFF3C4"], seda: "rosa", antes: true },
+  noche: { nombre: "Noche", fondo: "#1E1219", letra: "#FFFFFF", suave: "#D9C3CE", fuerte: "#FFC2D8", cinta: ["#EC5594", "#FF9F86", "#F4DB49"], antes: true },
 };
 export const ANCHO = 1080; export const ALTO = 1350; const M = 92;
 const panel = (peso: number) => (t: number) => letra(peso, t, "--fuente-panel"); const gancho = (t: number) => letra("italic 400", t, "--fuente-gancho");
@@ -24,8 +28,8 @@ function cinta(g: CanvasRenderingContext2D, i: number, n: number, e: Estilo) {
   g.restore();
 }
 export async function dibujarLamina(lienzo: HTMLCanvasElement, laminas: Lamina[], i: number, estilo: string, usuario: string, escala = 1) {
-  const l = laminas[i]; const n = laminas.length; const e = ESTILOS[estilo] || ESTILOS.petalo; const c = document.createElement("canvas"); c.width = ANCHO * escala; c.height = ALTO * escala; const g = c.getContext("2d")!; g.scale(escala, escala);
-  await cargarLetras(panel(600)(80), panel(500)(40), panel(300)(200), gancho(200)); if (e.seda) seda(g, ANCHO, ALTO); else { g.fillStyle = e.fondo; g.fillRect(0, 0, ANCHO, ALTO); }
+  const l = laminas[i]; const n = laminas.length; const e = ESTILOS[estilo] || ESTILOS.marfil; const c = document.createElement("canvas"); c.width = ANCHO * escala; c.height = ALTO * escala; const g = c.getContext("2d")!; g.scale(escala, escala);
+  await cargarLetras(panel(600)(80), panel(500)(40), panel(300)(200), gancho(200)); if (e.seda) (e.seda === "vino" ? sedaVino : seda)(g, ANCHO, ALTO); else { g.fillStyle = e.fondo; g.fillRect(0, 0, ANCHO, ALTO); }
   cinta(g, i, n, e); const ancho = ANCHO - M * 2;
   if (l.tipo === "portada") {
     const [a, b] = partirGancho(l.titulo || "Escribe el título"); let y = 128;

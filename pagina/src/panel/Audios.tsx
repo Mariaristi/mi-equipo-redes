@@ -7,7 +7,7 @@ import type { Audio as Tema } from "./tipos";
 import { Vacio, Ventana } from "./ui";
 import { segundos } from "./util";
 
-export const Disco = ({ a }: { a: Tema }) => a.portada ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={a.portada} alt="" loading="lazy" className="size-12 flex-none rounded-2xl object-cover" /> : <span aria-hidden="true" className="grid size-12 flex-none place-items-center rounded-2xl bg-petalo text-[#8d1c4c]"><Music2 size={18} /></span>;
+export const Disco = ({ a }: { a: Tema }) => a.portada ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={a.portada} alt="" loading="lazy" className="size-12 flex-none rounded-2xl object-cover" /> : <span aria-hidden="true" className="grid size-12 flex-none place-items-center rounded-2xl bg-petalo text-[#7a1c38]"><Music2 size={18} /></span>;
 export function ElegirAudio({ alElegir, alCerrar }: { alElegir?: (a: Tema) => void; alCerrar: () => void }) {
   const { api, avisar } = usePanel(); const [q, setQ] = useState(""); const [lista, setLista] = useState<Tema[] | null>(null); const [error, setError] = useState(""); const [suena, setSuena] = useState(""); const son = useRef<HTMLAudioElement | null>(null); const pedido = useRef(0);
   const callar = useCallback(() => { son.current?.pause(); setSuena(""); }, []);

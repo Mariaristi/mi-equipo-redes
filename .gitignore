@@ -6,6 +6,7 @@ datos/
 node_modules/
 *.log
 tests/.datos-prueba/
+tests/.panel-prueba/
 tests/.tmp-*/
 .vercel/
 .claude/settings.local.json
@@ -17,8 +18,11 @@ marca/
 pagina/src/components/silk-waves.tsx
 pagina/src/components/tilted-tiles.tsx
 pagina/src/components/card-spread.tsx
+pagina/src/components/signature.tsx
 pagina/src/components/hero-1.tsx
 pagina/src/components/ai-chat-1.tsx
 pagina/.claude/skills/
 pagina/prompts/
 pagina/recipes/
+
+__pycache__/

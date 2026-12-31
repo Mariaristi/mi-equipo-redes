@@ -52,7 +52,7 @@ test('las propuestas quedan esperando a la persona', async () => {
 });
 
 test('todo lo que es de lectura responde', async () => {
-  for (const x of [...nombres].filter((k) => /^(ver|leer|listar)_/.test(k) && !['ver_referencia', 'ver_guion', 'ver_audios'].includes(k))) { const r = await usar(x); assert.ok(r && !r.error, `${x}: ${r?.error}`); } assert.match((await usar('ver_audios')).error, /conecta tu Instagram|Falta conectar/); assert.equal((await pedir('tools/call', { name: 'publicar_ya', arguments: {} })).error.code, -32602); assert.ok((await usar('ver_propuestas')).length >= 3);
+  for (const x of [...nombres].filter((k) => /^(ver|leer|listar)_/.test(k) && !['ver_referencia', 'ver_guion', 'ver_audios', 'ver_edicion'].includes(k))) { const r = await usar(x); assert.ok(r && !r.error, `${x}: ${r?.error}`); } assert.match((await usar('ver_audios')).error, /conecta tu Instagram|Falta conectar/); assert.equal((await pedir('tools/call', { name: 'publicar_ya', arguments: {} })).error.code, -32602); assert.ok((await usar('ver_propuestas')).length >= 3);
 });
 
 test('cada tipo de encargo tiene dueño, y nada ensucia la conversación con Claude', async () => {

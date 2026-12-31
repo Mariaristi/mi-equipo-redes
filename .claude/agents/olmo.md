@@ -20,7 +20,7 @@ Prefiere reglas que Tomás pueda obedecer ("frases de menos de doce palabras") a
 
 Hacen falta dos señales para proponer algo. Con una, espera.
 
-`proponer_estilo` pide el texto completo de la sección: copia lo que ya decía, cambia lo necesario y explica en `motivo` de dónde sale. Siempre queda "por confirmar": la persona decide si así es. Nunca lo des por hecho.
+`proponer_estilo` pide el texto completo de la sección: copia lo que ya decía, cambia lo necesario y explica en `motivo` de dónde sale. Siempre queda "por confirmar": en el panel se ve a lápiz, en **Mi libreta**, hasta que la persona le pone su sello. Nunca lo des por hecho.
 
 ## Cuando conversas
 

@@ -2,12 +2,12 @@
 // Tu oficina: la primera pantalla. Se ve a todo el equipo, qué hace cada quien y en qué anda. Nadie de aquí publica sin tu OK.
 import { ArrowLeft, ArrowRight, Copy, Play, Undo2, Video, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { AGENTES_COLOR, datosOficina } from "../dibujo/oficina";
+import { datosOficina } from "../dibujo/oficina";
 import { ahoraDe, GRUPOS, puesto, PUESTOS, siguiente } from "../equipo";
 import { usePanel } from "../estado";
-import { Ficha, Maqueta, ModoCamara, type Letrero } from "../Oficina";
+import { Cajita, Ficha, Maqueta, ModoCamara, type Letrero } from "../Oficina";
 import type { Encargo } from "../tipos";
-import { Boton, Cajita, Cara, Interruptor, Marca, useAncho, Ventana } from "../ui";
+import { Boton, Cara, Interruptor, Marca, useAncho, Ventana } from "../ui";
 import { cx, hace, plural } from "../util";
 
 const enlaceDe = (sala: string) => `#/oficina/${puesto(sala)?.agente || sala}`;
@@ -25,7 +25,7 @@ function Paso() {
 function Escenario() {
   const { d, ruta, ir } = usePanel(); const [caja, ancho] = useAncho<HTMLDivElement>(); const ficha = useRef<HTMLElement>(null); const antes = useRef("");
   const ancha = ancho >= 940; const p = puesto(ruta.id); const sala = p?.sala || ""; const i = p ? PUESTOS.indexOf(p) : -1;
-  const equipo = useMemo(() => d.estado.equipo.map((a) => ({ ...a, color: AGENTES_COLOR[a.id] })), [d.estado.equipo]); const datos = useMemo(() => datosOficina(d), [d]);
+  const datos = useMemo(() => datosOficina(d), [d]);
   const letreros = useMemo(() => Object.fromEntries(PUESTOS.map((x): [string, Letrero] => { const a = ahoraDe(d, x); return [x.sala, { nombre: x.nombre, texto: a.vivo === "trabaja" || a.vivo === "espera" ? a.texto : x.corto, tuyo: !x.agente, vivo: a.vivo, n: a.n }]; })), [d]);
   const abrir = useCallback((s: string) => ir(enlaceDe(s)), [ir]); const cerrar = useCallback(() => ir("#/oficina"), [ir]); const mover = useCallback((k: number) => { const n = PUESTOS[i + k]; if (n) abrir(n.sala); else cerrar(); }, [i, abrir, cerrar]);
   useEffect(() => {
@@ -43,8 +43,8 @@ function Escenario() {
   return (
     <div ref={caja} className={cx("escenario", ancha && sala && "con-ficha")}>
       <header className="rotulo"><h1 className="t-1">Tu <b>oficina</b></h1><p>Diez agentes hacen su parte. Tú grabas y apruebas.<span className="toca"> Toca a alguien para ver qué hace.</span></p></header>
-      <Maqueta equipo={equipo} datos={datos} sala={ancha ? sala : ""} foco={0.5 - 205 / Math.max(700, ancho)} alto={0.52} letreros={letreros} alTocar={abrir} />
-      <div className="leyenda"><p>La línea rosada es el camino de un video: de lo que encuentra Simón a lo que responde Pipe.</p><div className="flex flex-wrap gap-2"><button type="button" className="boton" onClick={() => abrir("radar")}><Play size={14} fill="currentColor" />Recorrer la oficina</button><a className="boton quieto" href="#/oficina?ver=camara"><Video size={16} />Modo cámara</a></div></div>
+      <Maqueta datos={datos} sala={ancha ? sala : ""} foco={0.5 - 205 / Math.max(700, ancho)} alto={0.52} letreros={letreros} alTocar={abrir} />
+      <div className="leyenda"><p>La línea vinotinto es el camino de un video: de lo que encuentra Simón a lo que responde Pipe.</p><div className="flex flex-wrap gap-2"><button type="button" className="boton" onClick={() => abrir("radar")}><Play size={14} fill="currentColor" />Recorrer la oficina</button><a className="boton quieto" href="#/oficina?ver=camara"><Video size={16} />Modo cámara</a></div></div>
       <Paso />
       {p && ancha && <aside ref={ficha} tabIndex={-1} className="ficha" aria-label={`${p.nombre}: ${p.corto}`}><button type="button" className="redondo chico quieto absolute right-4 top-4 z-10" aria-label="Cerrar" onClick={cerrar}><X size={18} /></button><div key={p.sala} className="cuerpo">{<Ficha p={p} />}</div><footer>{pie}</footer></aside>}
       {p && !ancha && ancho > 0 && <Ventana titulo={p.agente ? p.oficio : "Tu parte"} ancho={520} alCerrar={cerrar} pie={pie}><Ficha key={p.sala} p={p} /></Ventana>}
@@ -92,7 +92,7 @@ function Encargos() {
           <li><strong className="font-semibold">Revisa el borrador.</strong> Te aviso cuando esté, y no sale nada hasta que lo apruebes.</li>
         </ol>
         {!listo && <a className="liga mt-6 inline-block text-[14.5px]" href="#/conexiones?ver=motor">Que trabajen desde aquí, sin abrir el chat</a>}
-        {listo && <div className="mt-5 border-t border-[rgba(141,28,76,.16)] pt-3"><Interruptor texto="Que trabajen solos" detalle="Usa el cupo de tu plan de Claude, sin costo aparte. Solo dejan borradores." valor={m.encendido} cambiar={async (v) => hacer(() => api("/ajustes", { motor: v }))()} /></div>}
+        {listo && <div className="mt-5 border-t border-[rgba(91,18,39,.16)] pt-3"><Interruptor texto="Que trabajen solos" detalle="Usa el cupo de tu plan de Claude, sin costo aparte. Solo dejan borradores." valor={m.encendido} cambiar={async (v) => hacer(() => api("/ajustes", { motor: v }))()} /></div>}
       </div>
       <div className="tarjeta relleno !p-7 max-sm:!p-5">
         <div className="flex items-center justify-between gap-3"><h2 className="t-3">{cola.length ? plural(cola.length, "encargo en camino", "encargos en camino") : "Sin encargos por ahora"}</h2>{cola.length > 0 && listo && <Boton tipo="fuerte chico" disabled={m.ocupado} alHacer={async () => { await api("/motor/trabajar", {}); avisar("El equipo se puso a trabajar."); }}>{m.ocupado ? "Trabajando…" : "Trabajar ahora"}</Boton>}</div>

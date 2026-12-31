@@ -33,7 +33,7 @@ export function Reproductor({ r, desde = 0, hasta = 0, className, sonido, contro
 export function Ritmo({ tramos, activo = -1, alElegir, nombre = "Tomas" }: { tramos: { desde: number; hasta: number; nombre?: string; corto?: string | number }[]; activo?: number; alElegir?: (i: number) => void; nombre?: string }) {
   return (
     <div className="flex h-9 gap-[3px]" role="group" aria-label={nombre}>
-      {tramos.map((t, i) => { const est = { flexGrow: Math.max(0.4, t.hasta - t.desde), flexBasis: 0 }; const tit = `${t.nombre || `Toma ${i + 1}`}, ${String(Math.round((t.hasta - t.desde) * 10) / 10).replace(".", ",")} s`; const cl = cx("min-w-0 truncate rounded-[9px] border-0 px-1 text-[12px] font-semibold transition-colors", i === activo ? "bg-noche text-white" : "bg-petalo text-[#8d1c4c]", alElegir && i !== activo && "hover:bg-petalo-2");
+      {tramos.map((t, i) => { const est = { flexGrow: Math.max(0.4, t.hasta - t.desde), flexBasis: 0 }; const tit = `${t.nombre || `Toma ${i + 1}`}, ${String(Math.round((t.hasta - t.desde) * 10) / 10).replace(".", ",")} s`; const cl = cx("min-w-0 truncate rounded-[9px] border-0 px-1 text-[12px] font-semibold transition-colors", i === activo ? "bg-noche text-white" : "bg-petalo text-[#7a1c38]", alElegir && i !== activo && "hover:bg-petalo-2");
         return alElegir ? <button key={i} type="button" style={est} className={cl} title={tit} aria-label={tit} aria-pressed={i === activo} onClick={() => alElegir(i)}>{t.corto ?? i + 1}</button> : <span key={i} style={est} className={cl} title={tit} />; })}
     </div>
   );

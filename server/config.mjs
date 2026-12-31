@@ -1,4 +1,5 @@
 // Rutas, puerto y llaves. Las llaves viven solo en .env y nunca se devuelven al navegador.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,6 +11,8 @@ export const DATOS = path.resolve(arg('datos') || process.env.EQUIPO_DATOS || pa
 export const MEDIOS = path.join(DATOS, 'medios');
 export const PUERTO = Number(arg('puerto') || process.env.EQUIPO_PUERTO || 4545);
 export const ES_PRUEBA = process.env.EQUIPO_PRUEBA === '1';
+// Dos paneles abiertos no se confunden: cada uno solo atiende a quien trabaja con su misma carpeta de datos.
+export const CASA = crypto.createHash('sha1').update(DATOS.toLowerCase()).digest('hex').slice(0, 12);
 fs.mkdirSync(MEDIOS, { recursive: true });
 
 const ARCHIVO_ENV = process.env.EQUIPO_ENV || path.join(RAIZ, '.env');

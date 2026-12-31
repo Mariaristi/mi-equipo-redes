@@ -52,8 +52,9 @@ export async function sonido(archivo) {
 }
 
 // En qué carpeta cae un clip. Son reglas simples y a la vista: la persona siempre puede moverlo.
-const IMAGEN = /\.(jpe?g|png|webp)$/i;
+const IMAGEN = /\.(jpe?g|png|webp)$/i; const SONIDO = /\.(mp3|m4a|wav)$/i;
 export async function clasificarClip(nombre) {
+  if (SONIDO.test(nombre)) { const { salida } = await comando('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path.join(MEDIOS, nombre)], { espera: 20e3 }); return { ancho: null, alto: null, duracion: Math.round(Number(salida) * 10) / 10, portada: '', carpeta: 'sonidos' }; }
   const archivo = path.join(MEDIOS, nombre); const d = await sondear(archivo); const base = { ancho: d.ancho, alto: d.alto };
   if (IMAGEN.test(nombre)) return { ...base, duracion: null, portada: '', carpeta: 'fotos' };
   const p = `${path.parse(nombre).name}.portada.jpg`; const s = d.audio ? await sonido(archivo).catch(() => null) : null;

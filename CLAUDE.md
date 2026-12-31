@@ -20,6 +20,7 @@ La memoria compartida está en el conector `mi-equipo`. Empieza por `ver_estado`
 | Qué publicar esta semana | `/semana` | Abril |
 | Un guion | `/guion` | Tomás, con Vera |
 | Analizar un video que le gusta | `/referencia` | Greta |
+| Editar sus clips, una versión por red | `/editar` | Vera |
 | Comentarios | `/comentarios` | Pipe |
 | Contar algo en LinkedIn | `/linkedin` | Julia |
 | Historias | `/historias` | Luna |
@@ -44,6 +45,9 @@ El servidor corre con Node 24, sin dependencias. La interfaz es React: se edita 
 - `server/rutinas.mjs`: lo que pasa solo. Buffer gratis da unas 3.000 consultas al mes; `freno()` las reparte.
 - `server/mcp.mjs`: las herramientas que ve Claude.
 - `pagina/src/panel/equipo.ts`: lo que la oficina dice de cada quien. Si cambia una rutina o un permiso en `server/`, se cambia también ahí.
+- `server/edicion/`: la sala de edición, en TypeScript. Las herramientas de Vera arman el video y no lo publican.
+- `pagina/src/panel/edicion/` y `montaje/`: cómo se pinta el video y la pantalla donde se ve editar. `archivo/` es Mi libreta.
+- `pagina/oficina/`: los guiones de Blender de la foto de la oficina; el resultado está en `pagina/public/oficina/`. Las pantallas que se encienden encima salen de `pagina/src/panel/dibujo/oficina.ts`.
 - `pagina/src/panel/muestra/`: el servidor de mentira y los datos de ejemplo. `npm run armar:vitrina` hace con ellos `vitrina/`, que abre en cero y es lo único que Vercel pone en internet (`vercel.json` y `.vercelignore`). El panel de verdad no pide contraseña: no se sube.
 - `web/`: la interfaz anterior. `EQUIPO_WEB=viejo` la vuelve a abrir.
 - `datos/`: su base, sus videos y `contenido-inicial.mjs`, con sus guiones y borradores. No se borra ni se sube a ninguna parte.
@@ -54,5 +58,7 @@ React Bits: `@react-bits` es la gratis; `@reactbits-starter` y `@reactbits-pro` 
 El repositorio de GitHub es público. `.gitignore` deja fuera las llaves, `datos/`, `marca/` y las piezas de React Bits Pro, que por licencia no se publican. Antes de subir algo nuevo, revisa que no lleve contenido suyo sin publicar ni datos personales.
 
 Pruebas: `npm test`. Panel de mentira, con datos inventados y sin salir a internet a publicar: `npm run prueba` y abre http://localhost:4546.
+
+Los colores son vinotinto, rosado suave y marfil, con letra Lexend. Elegante: poco rosado y sin muñecos de caricatura.
 
 Los textos de la interfaz van en español de Colombia, con frases cortas y mayúscula solo al principio.

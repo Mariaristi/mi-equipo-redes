@@ -29,6 +29,15 @@ test('sin borradores arranca en cero, y nadie propone ideas hasta que las pides'
   await mandar('/api/apartados/traer'); const j = await todo(); assert.equal(j.guiones.length, antes.guiones.length); assert.equal(j.piezas.length, antes.piezas.length); assert.equal(j.estado.cuenta.sinLeer, antes.estado.cuenta.sinLeer);
 });
 
+test('la edición se ve en vivo: cada cambio llega solo, y si se borra también avisa', async () => {
+  const { j: e } = await mandar('/api/ediciones', { titulo: 'En vivo', clips: [] }); assert.equal(e.estado, 'juntando'); let dicho = ''; let cerro = false;
+  const r = http.get({ host: '127.0.0.1', port: PUERTO, path: `/api/ediciones/${e.id}/vivo`, headers: { host: `localhost:${PUERTO}` } }, (x) => { x.setEncoding('utf8'); x.on('data', (d) => { dicho += d; }); x.on('end', () => { cerro = true; }); });
+  const llegadas = () => dicho.split('\n\n').filter((b) => b.startsWith('event: edicion')).map((b) => JSON.parse(b.split('\ndata: ')[1])); assert.ok(await hasta(() => llegadas().length === 1), 'manda cómo está al abrir'); assert.deepEqual(llegadas()[0].clips, []);
+  await mandar(`/api/ediciones/${e.id}/notas`, { texto: 'Más rápido', en: 3 }); assert.ok(await hasta(() => llegadas().length === 2)); assert.equal(llegadas()[1].apuntes[0].texto, 'Más rápido'); assert.ok(!('clips' in llegadas()[1]), 'los clips no se repiten si no cambiaron');
+  await pedir(`/api/ediciones/${e.id}`, { metodo: 'DELETE', cabeceras: { 'x-equipo': '1' } }); assert.ok(await hasta(() => dicho.includes('event: borrada') && cerro)); r.destroy(); assert.equal((await pedir(`/api/ediciones/${e.id}/vivo`)).estado, 404);
+  assert.equal((await pedir('/api/ediciones', { metodo: 'POST', cuerpo: '{}' })).estado, 403, 'otra página no puede abrir videos');
+});
+
 test('si el navegador se va a la mitad de un video, el archivo queda libre', async () => {
   const medios = path.join(DATOS, 'medios'); fs.writeFileSync(path.join(medios, 'largo.mp4'), Buffer.alloc(20e6));
   for (const range of [undefined, 'bytes=0-']) await new Promise((ok, mal) => { const r = http.get({ host: '127.0.0.1', port: PUERTO, path: '/medios/largo.mp4', headers: { host: `localhost:${PUERTO}`, ...(range && { range }) } }, (x) => { assert.equal(x.statusCode, range ? 206 : 200); x.once('data', () => { r.destroy(); ok(); }); }); r.on('error', (e) => (e.code === 'ECONNRESET' ? ok() : mal(e))); });

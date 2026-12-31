@@ -2,8 +2,12 @@
 // Responde lo mismo que server/api.mjs para que cada botón haga algo de verdad.
 import { ErrorPanel, type Fuente, type Noticia } from "../fuente";
 import type { Carrusel, Comentario, Encargo, Guion, Lamina, Metrica, Pendiente, Pieza, Propuesta, Red, Resumen, Todo } from "../tipos";
-import { esVideo, RED } from "../util";
+import { esSonido, esVideo, RED } from "../util";
+import { REDES_VIDEO, type RedVideo } from "../edicion/linea";
+import { ErrorEdicion, type Hecho, type Mesa } from "../edicion/operaciones";
+import type { DetalleEdicion } from "../edicion/tipos";
 import { AGENTES, ahora, ENCARGO, memoria } from "./datos";
+import { A_MANO, anotar, edicionDeMuestra, edicionNueva, paraMesa, resumenDe, tocar } from "./edicion";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type C = Record<string, any>;
@@ -13,9 +17,24 @@ const mediana = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); ret
 const copia = <X>(x: X): X => structuredClone(x);
 const varios = (n: number, uno: string, mas: string) => `${n} ${n === 1 ? uno : mas}`;
 
+interface Medida { duracion: number | null; ancho: number | null; alto: number | null; portada?: string }
+/** Cuánto dura y de qué tamaño es lo que soltaste. Se mide aquí mismo: el archivo no sale de tu navegador. */
+const medir = (nombre: string, url: string) => new Promise<Medida>((ok) => {
+  const nada = { duracion: null, ancho: null, alto: null }; const suena = esSonido(nombre); const r = setTimeout(() => ok(nada), 4000); const fin = (x: Medida) => { clearTimeout(r); ok(x); };
+  if (!suena && !esVideo(nombre)) { const i = new Image(); i.onload = () => fin({ ...nada, ancho: i.naturalWidth, alto: i.naturalHeight }); i.onerror = () => fin(nada); i.src = url; return; }
+  const v = document.createElement(suena ? "audio" : "video"); v.preload = "metadata"; v.onerror = () => fin(nada); v.muted = true;
+  v.onloadedmetadata = () => {
+    const x: Medida = { ...nada, duracion: Number.isFinite(v.duration) ? Math.round(v.duration * 100) / 100 : null }; if (!(v instanceof HTMLVideoElement)) { fin(x); return; } x.ancho = v.videoWidth; x.alto = v.videoHeight;
+    v.onseeked = () => { const c = document.createElement("canvas"); c.width = 240; c.height = Math.round((240 * v.videoHeight) / (v.videoWidth || 1)); c.getContext("2d")?.drawImage(v, 0, 0, c.width, c.height); c.toBlob((b) => fin(b ? { ...x, portada: URL.createObjectURL(b) } : x), "image/jpeg", 0.8); }; v.currentTime = Math.min(0.5, (v.duration || 1) / 2);
+  }; v.src = url;
+});
+
 export function crearMuestra(vacia = false): Fuente {
-  const m = memoria(vacia); const archivos = new Map<string, string>(); let oyente: { cambio(): void; aviso(x: Noticia): void } | null = null; let ultimo = 1000;
+  const m = memoria(vacia); const archivos = new Map<string, string>(); const medidas = new Map<string, Medida>(); let oyente: { cambio(): void; aviso(x: Noticia): void } | null = null; let ultimo = 1000;
   const nuevoId = () => ++ultimo;
+  // Los videos en edición: el de ejemplo y los que abras tú mientras miras. Se olvidan al recargar.
+  const ediciones: DetalleEdicion[] = vacia ? [] : [edicionDeMuestra(m.material, (min) => new Date(Date.now() - min * 6e4).toISOString())]; const mirando = new Map<number, Set<(e: DetalleEdicion) => void>>();
+  const edicion = (id: string) => exigir(ediciones, id, "ese video"); const mostrar = (e: DetalleEdicion) => { e.actualizado = ahora(); for (const f of mirando.get(e.id) || []) f(copia(e)); return e; };
   const exigir = <X extends { id: number }>(l: X[], id: unknown, que: string): X => { const x = l.find((k) => k.id === Number(id)); if (!x) throw new ErrorPanel(`No encontré ${que}.`); return x; };
   const notificar = (agente: string, titulo: string, detalle: string, enlace: string, tipo = "encargo") => { m.notificaciones.unshift({ id: nuevoId(), tipo, agente, titulo, detalle, enlace, leida: 0, creado: ahora() }); };
 
@@ -92,12 +111,12 @@ export function crearMuestra(vacia = false): Fuente {
   };
   const cambiarGuion = (g: Guion, x: Partial<Guion>) => { Object.assign(g, x, { actualizado: ahora() }); return g; };
   const salidas = (g: Guion, medio: string, titulo: string, c: C) => { const ya = m.piezas.filter((p) => p.guion_id === g.id && p.medio === medio && p.estado !== "rechazada").map((p) => p.red); const l = g.redes.filter((r) => !ya.includes(r)); if (!l.length) throw new ErrorPanel("Esa versión ya está en tu calendario."); return l.map((red) => guardarPieza({ tipo: red === "tiktok" ? "video" : "reel", red, titulo, texto: g.descripcion, medio, fecha: c.fecha || g.fecha, guion_id: g.id, envio: c.envio })); };
-  const cambiarCerebro = (s: string, c: C) => { const x = m.cerebro.find((k) => k.seccion === s); if (!x) throw new ErrorPanel("Esa parte no existe."); if (c.contenido !== undefined && c.contenido !== x.contenido) m.cambios.unshift({ id: nuevoId(), seccion: s, autor: "tú", creado: ahora(), motivo: c.motivo || "", antes: x.contenido, despues: c.contenido }); const contenido = c.contenido ?? x.contenido; Object.assign(x, { contenido, estado: !contenido ? "vacio" : c.estado || "confirmado", origen: c.origen || "Lo escribiste tú", actualizado: ahora() }); return x; };
+  const cambiarCerebro = (s: string, c: C) => { const x = m.cerebro.find((k) => k.seccion === s); if (!x) throw new ErrorPanel("Esa parte no existe."); if (c.contenido !== undefined && c.contenido !== x.contenido) m.cambios.unshift({ id: nuevoId(), seccion: s, autor: "tú", creado: ahora(), motivo: c.motivo || "", antes: x.contenido, despues: c.contenido }); const contenido = c.contenido ?? x.contenido; Object.assign(x, { contenido, estado: !contenido ? "vacio" : c.estado || "confirmado", origen: c.origen || (c.estado === "por_confirmar" ? x.origen : contenido === x.contenido ? "Lo confirmaste tú" : "Lo escribiste tú"), actualizado: ahora() }); return x; };
 
   // En el ejemplo, cada encargo pasa por los tres estados para que se vea trabajar al equipo. No escribe nada nuevo.
   const andar = (e: Encargo) => {
     setTimeout(() => { if (e.estado !== "pendiente") return; e.estado = "en_curso"; oyente?.cambio(); }, 1100);
-    setTimeout(() => { if (e.estado !== "en_curso") return; const a = AGENTES.find((x) => x.id === e.agente)!; Object.assign(e, { estado: "hecho", cerrado: ahora(), resultado: `En tu panel, ${a.nombre} te deja aquí el borrador. ${vacia ? "Esta versión es para mostrar: no escribe nada." : "En este ejemplo no se escribe nada nuevo."}`, enlace: `#/${a.id === "vera" ? "edicion" : a.vista}` }); notificar(a.id, `${a.nombre} terminó: ${e.titulo}`, "Es un ejemplo: así te avisa cuando deja un borrador.", e.enlace); oyente?.cambio(); }, 6200);
+    setTimeout(() => { if (e.estado !== "en_curso") return; const a = AGENTES.find((x) => x.id === e.agente)!; Object.assign(e, { estado: "hecho", cerrado: ahora(), resultado: `En tu panel, ${a.nombre} te deja aquí el borrador. ${vacia ? "Esta versión es para mostrar: no escribe nada." : "En este ejemplo no se escribe nada nuevo."}`, enlace: `#/${a.vista}` }); notificar(a.id, `${a.nombre} terminó: ${e.titulo}`, "Es un ejemplo: así te avisa cuando deja un borrador.", e.enlace); oyente?.cambio(); }, 6200);
   };
   const crearEncargo = (c: C): Encargo => { const e: Encargo = { id: nuevoId(), tipo: c.tipo, agente: ENCARGO[c.tipo] || "abril", titulo: String(c.titulo || c.pedido || "Pedido").slice(0, 140), pedido: c.pedido || "", estado: "pendiente", resultado: "", enlace: "", creado: ahora(), cerrado: null }; m.encargos.push(e); andar(e); return e; };
 
@@ -117,14 +136,32 @@ export function crearMuestra(vacia = false): Fuente {
       const laminas = c.laminas as Lamina[] | undefined; if (laminas && (laminas.length < 2 || laminas.length > 10)) throw new ErrorPanel("Un carrusel lleva entre 2 y 10 láminas.");
       const vacia = laminas?.findIndex((l) => !l.titulo.trim() && !l.texto.trim()) ?? -1; if (vacia >= 0) throw new ErrorPanel(`La lámina ${vacia + 1} está vacía.`);
       if (c.id) { const x = exigir(m.carruseles, c.id, "el carrusel"); return Object.assign(x, c, { estado: "borrador", actualizado: ahora() }); }
-      const x = { guion_id: null, estilo: "petalo", texto: "", laminas: [], titulo: "Carrusel", ...c, id: nuevoId(), medios: [], estado: "borrador", autor: "tú", creado: ahora(), actualizado: ahora() } as Carrusel; m.carruseles.unshift(x); return x;
+      const x = { guion_id: null, estilo: "marfil", texto: "", laminas: [], titulo: "Carrusel", ...c, id: nuevoId(), medios: [], estado: "borrador", autor: "tú", creado: ahora(), actualizado: ahora() } as Carrusel; m.carruseles.unshift(x); return x;
     }],
     ["POST", /^\/carruseles\/(\d+)\/salida$/, ([id], c) => { const x = exigir(m.carruseles, id, "el carrusel"); const viva = m.piezas.find((p) => p.diseno?.carrusel === x.id && !["rechazada", "publicada"].includes(p.estado)); Object.assign(x, { medios: c.medios, estado: "preparado", actualizado: ahora() }); return guardarPieza({ ...(viva ? { id: viva.id } : { tipo: "post", red: "instagram" }), titulo: x.titulo, texto: x.texto, medio: c.medios[0], diseno: { carrusel: x.id, medios: c.medios }, fecha: c.fecha }); }],
     ["DELETE", /^\/carruseles\/(\d+)$/, ([id]) => { m.carruseles = m.carruseles.filter((x) => x.id !== Number(id)); return { ok: true }; }],
 
-    ["POST", /^\/material$/, (_, c) => { const video = esVideo(c.archivo); const x = { id: nuevoId(), archivo: c.archivo, nombre: c.nombre || "Sin nombre", carpeta: video ? "hablando" : "fotos", sugerida: video ? "hablando" : "fotos", duracion: null, ancho: null, alto: null, portada: "", guion_id: null, notas: "", creado: ahora() }; m.material.unshift(x); return x; }],
+    ["POST", /^\/material$/, (_, c) => { const video = esVideo(c.archivo); const suena = esSonido(c.archivo); const x = { id: nuevoId(), archivo: c.archivo, nombre: c.nombre || "Sin nombre", carpeta: suena ? "sonidos" : video ? "hablando" : "fotos", sugerida: suena ? "sonidos" : video ? "hablando" : "fotos", duracion: null, ancho: null, alto: null, portada: "", guion_id: null, notas: "", creado: ahora(), ...medidas.get(c.archivo) }; m.material.unshift(x); return x; }],
     ["POST", /^\/material\/(\d+)$/, ([id], c) => { const x = exigir(m.material, id, "el clip"); if (c.nombre !== undefined && !String(c.nombre).trim()) throw new ErrorPanel("Ponle un nombre al clip."); for (const k of ["nombre", "carpeta", "notas", "guion_id"] as const) if (c[k] !== undefined) Object.assign(x, { [k]: c[k] }); return x; }],
     ["DELETE", /^\/material\/(\d+)$/, ([id]) => { m.material = m.material.filter((x) => x.id !== Number(id)); return { ok: true }; }],
+
+    ["GET", /^\/ediciones$/, () => ediciones.map(resumenDe)],
+    ["POST", /^\/ediciones$/, (_, c) => { const e = edicionNueva(nuevoId(), { titulo: c.titulo, pedido: c.pedido, guion_id: c.guion_id, clips: m.material.filter((x) => (c.clips as number[]).includes(x.id)).map((x) => paraMesa(x, false)) }, ahora()); ediciones.unshift(e); return e; }],
+    ["GET", /^\/ediciones\/(\d+)$/, ([id]) => edicion(id)],
+    ["POST", /^\/ediciones\/(\d+)$/, ([id], c) => { const e = edicion(id); if (c.titulo !== undefined) e.titulo = String(c.titulo).trim() || e.titulo; if (c.pedido !== undefined) e.pedido = String(c.pedido); return mostrar(e); }],
+    ["DELETE", /^\/ediciones\/(\d+)$/, ([id]) => { ediciones.splice(ediciones.indexOf(edicion(id)), 1); return { ok: true }; }],
+    ["POST", /^\/ediciones\/(\d+)\/clips$/, ([id], c) => { const e = edicion(id); const mas = m.material.filter((x) => (c.ids as number[]).includes(x.id) && !e.clips_ids.includes(x.id)); e.clips.push(...mas.map((x) => paraMesa(x, false))); e.clips_ids.push(...mas.map((x) => x.id)); return mostrar(e); }],
+    ["DELETE", /^\/ediciones\/(\d+)\/clips\/(\d+)$/, ([id, clip]) => { const e = edicion(id); e.clips = e.clips.filter((x) => x.id !== Number(clip)); e.clips_ids = e.clips.map((x) => x.id); return mostrar(e); }],
+    ["POST", /^\/ediciones\/(\d+)\/pedir$/, ([id], c) => { const e = edicion(id); if (c.pedido !== undefined) e.pedido = String(c.pedido); mostrar(e); return { encargo: 0, quien: "muestra" }; }],
+    ["POST", /^\/ediciones\/(\d+)\/tocar$/, ([id], c) => { const e = edicion(id); const { que, ...x } = c; const h = A_MANO[que] as ((k: Mesa, y: unknown) => Hecho) | undefined; if (!h) throw new ErrorPanel("Ese cambio no existe."); try { tocar(e, que, (k) => h(k, x), ahora(), "tú"); } catch (y) { if (y instanceof ErrorEdicion) throw new ErrorPanel(y.message); throw y; } return mostrar(e); }],
+    ["POST", /^\/ediciones\/(\d+)\/volver$/, ([id], c) => { const e = edicion(id); const v = e.vueltas.find((x) => x.n === Number(c.n)); if (!v) throw new ErrorPanel("Esa versión ya no está guardada."); const antes = { plan: e.plan, versiones: e.versiones }; const n = anotar(e, { quien: "tú", texto: "Volviste a una versión anterior", datos: { toca: v.plan.cortes.map((x) => x.id) } }, ahora()); Object.assign(e, { plan: v.plan, versiones: v.versiones, rev: e.rev + 1, vueltas: [...e.vueltas, { n, cuando: ahora(), ...antes, dura: v.dura }].slice(-12) }); return mostrar(e); }],
+    ["POST", /^\/ediciones\/(\d+)\/notas$/, ([id], c) => { const e = edicion(id); e.apuntes.push({ id: Math.max(0, ...e.apuntes.map((x) => x.id)) + 1, red: c.red || null, en: c.en ?? null, texto: String(c.texto || "").trim(), estado: "abierto", respuesta: "", creado: ahora() }); return mostrar(e); }],
+    ["POST", /^\/ediciones\/(\d+)\/notas\/(\d+)$/, ([id, n], c) => { const e = edicion(id); e.apuntes = c.borrar ? e.apuntes.filter((x) => x.id !== Number(n)) : e.apuntes.map((x) => (x.id === Number(n) ? { ...x, estado: c.estado || x.estado } : x)); return mostrar(e); }],
+    ["POST", /^\/ediciones\/(\d+)\/armar$/, ([id]) => {
+      const e = edicion(id); const rev = e.rev; Object.assign(e, { estado: "armando", avance: "Armando el de Instagram" }); mostrar(e); setTimeout(() => { e.avance = "Armando el de TikTok"; mostrar(e); }, 1700);
+      setTimeout(() => { Object.assign(e, { estado: "por_aprobar", avance: "", salidas: Object.fromEntries(REDES_VIDEO.map((r) => [r, { video: "mi-equipo.mp4", portada: "", dura: resumenDe(e).dura, rev, lufs: null, pieza: null }])) }); anotar(e, { quien: "panel", herramienta: "armar", texto: "Armó los dos videos" }, ahora()); mostrar(e); oyente?.cambio(); }, 3600); return { ok: true };
+    }],
+    ["POST", /^\/ediciones\/(\d+)\/aprobar$/, ([id]) => { const e = edicion(id); for (const r of REDES_VIDEO as RedVideo[]) { const s = e.salidas[r]; if (!s) throw new ErrorPanel("Falta armar el video para esa red."); const v = e.versiones[r]; s.pieza = guardarPieza({ tipo: r === "tiktok" ? "video" : "reel", red: r, titulo: e.titulo, texto: [v.descripcion, v.etiquetas.map((x) => `#${x}`).join(" ")].filter(Boolean).join("\n\n"), medio: s.video }).id; } e.estado = "aprobada"; anotar(e, { quien: "tú", texto: "Aprobaste el video" }, ahora()); return mostrar(e); }],
 
     ["POST", /^\/piezas$/, (_, c) => guardarPieza(c)],
     ["POST", /^\/piezas\/(\d+)\/diseno$/, ([id], c) => Object.assign(exigir(m.piezas, id, "la pieza"), { medio: c.medio, actualizado: ahora() })],
@@ -161,6 +198,7 @@ export function crearMuestra(vacia = false): Fuente {
 
     ["POST", /^\/notificaciones\/leer$/, (_, c) => { for (const x of m.notificaciones) if (c.ids === "todas" || [].concat(c.ids).includes(x.id as never)) x.leida = 1; return { ok: true }; }],
     ["POST", /^\/ajustes$/, (_, c) => { const a = m.ajustes; if (c.nombre !== undefined) a.nombre = String(c.nombre).trim(); if (c.ideas !== undefined) a.ideas = Boolean(c.ideas); if (c.usuario !== undefined) a.usuario = String(c.usuario).trim().replace(/^@/, ""); if (c.salida) Object.assign(a.salida, c.salida); if (c.reglas) Object.assign(a.reglas, c.reglas); if (c.rutina) { const r = a.rutinas.find((x) => x.id === c.rutina.id); if (r) r.encendida = Boolean(c.rutina.encendida); } if (c.motor !== undefined) m.motor = Boolean(c.motor); return { ok: true }; }],
+    ["POST", /^\/motor\/entrar$/, () => ({ ok: true })],
     ["POST", /^\/conexiones\/motor\/probar$/, () => ({ detalle: "En este ejemplo tu equipo aparece conectado." })],
     ["POST", /^\/conexiones\/buffer\/probar$/, () => ({ detalle: "En este ejemplo aparecen conectadas las tres redes." })],
     ["POST", /^\/sincronizar$/, () => ({ comentarios: 0, numeros: m.metricas.length })],
@@ -173,8 +211,9 @@ export function crearMuestra(vacia = false): Fuente {
       const r = RUTAS.find(([v, patron]) => v === verbo && patron.test(camino)); if (!r) throw new ErrorPanel(SOLO_EN_TU_PANEL);
       const x = copia(r[2](camino.match(r[1])!.slice(1), (cuerpo || {}) as C, new URLSearchParams(q))); if (verbo !== "GET") oyente?.cambio(); return x as R;
     },
-    async subir(archivo, avance = () => {}) { for (let i = 1; i <= 5; i++) { await new Promise((ok) => setTimeout(ok, 70)); avance(i / 5); } const nombre = `${nuevoId()}-${archivo.name}`; archivos.set(nombre, URL.createObjectURL(archivo)); return { nombre, peso: archivo.size }; },
+    async subir(archivo, avance = () => {}) { for (let i = 1; i <= 5; i++) { await new Promise((ok) => setTimeout(ok, 70)); avance(i / 5); } const nombre = `${nuevoId()}-${archivo.name}`; const url = URL.createObjectURL(archivo); archivos.set(nombre, url); medidas.set(nombre, await medir(archivo.name, url)); return { nombre, peso: archivo.size }; },
     medio: (n) => (!n ? "" : /^(https?:|blob:|data:)/.test(n) ? n : archivos.get(n) || `/muestra/${encodeURIComponent(n)}`),
+    seguir(id, { edicion: llega, perdida }) { const e = ediciones.find((x) => x.id === id); if (!e) { const r = setTimeout(perdida, 0); return () => clearTimeout(r); } const s = mirando.get(id) || new Set(); mirando.set(id, s); const f = (x: DetalleEdicion) => llega(x); s.add(f); const r = setTimeout(() => f(copia(e)), 0); return () => { clearTimeout(r); s.delete(f); }; },
     escuchar(oye) { oyente = oye; for (const e of m.encargos.filter((x) => x.estado === "pendiente")) setTimeout(() => andar(e), 9000); return () => { oyente = null; }; },
   };
 }

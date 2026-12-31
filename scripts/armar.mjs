@@ -1,5 +1,6 @@
 // Convierte pagina/ (React) en archivos sueltos que el panel puede servir.
 //   npm run armar            -> panel/     tu panel, con tus datos
+//   npm run armar:prueba     -> tests/.panel-prueba/   para probar un cambio sin tocar tu panel
 //   npm run armar:vitrina    -> vitrina/   el mismo panel sin servidor, en cero o con datos de ejemplo, para mostrar en internet
 // El panel no acepta código escrito dentro del HTML (así nadie puede inyectar nada): cada trozo se saca a su propio archivo.
 import { spawnSync } from 'node:child_process';
@@ -7,8 +8,8 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const RAIZ = path.resolve(import.meta.dirname, '..'); const PAGINA = path.join(RAIZ, 'pagina'); const vitrina = process.argv.includes('--vitrina');
-const SALIDA = path.join(PAGINA, 'out'); const DESTINO = path.join(RAIZ, vitrina ? 'vitrina' : 'panel');
+const RAIZ = path.resolve(import.meta.dirname, '..'); const PAGINA = path.join(RAIZ, 'pagina'); const vitrina = process.argv.includes('--vitrina'); const prueba = process.argv.includes('--prueba');
+const SALIDA = path.join(PAGINA, 'out'); const DESTINO = path.join(RAIZ, vitrina ? 'vitrina' : prueba ? path.join('tests', '.panel-prueba') : 'panel');
 
 if (!fs.existsSync(path.join(PAGINA, 'node_modules'))) { console.error('Falta instalar las piezas: corre "npm install" dentro de pagina/.'); process.exit(1); }
 fs.rmSync(SALIDA, { recursive: true, force: true });
@@ -37,4 +38,5 @@ fs.cpSync(SALIDA, nueva, { recursive: true }); if (fs.existsSync(DESTINO)) mover
 try { mover(nueva, DESTINO); } catch (e) { if (!fs.existsSync(DESTINO) && fs.existsSync(vieja)) mover(vieja, DESTINO); throw e; }
 fs.rmSync(vieja, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 const peso = fs.readdirSync(DESTINO, { recursive: true, withFileTypes: true }).filter((x) => x.isFile()).reduce((a, x) => a + fs.statSync(path.join(x.parentPath, x.name)).size, 0);
+if (!vitrina && !prueba) fs.rmSync(path.join(RAIZ, 'tests', '.panel-prueba'), { recursive: true, force: true }); // lo probado ya quedó en tu panel
 console.log(`\n  Listo: ${path.relative(RAIZ, DESTINO)}/ (${(peso / 1e6).toFixed(1)} MB)\n`);

@@ -5,7 +5,8 @@ import { X } from "lucide-react";
 import CountUp from "@/components/CountUp";
 import RubberSegment from "@/components/RubberSegment";
 import SquishSwitch from "@/components/SquishSwitch";
-import { AGENTES_COLOR, caraSvg, datosOficina, dibujarSala, VISTA_SALA } from "./dibujo/oficina";
+import { objeto } from "./dibujo/oficina";
+import { Cajita } from "./Oficina";
 import { puesto } from "./equipo";
 import { usePanel, type Pregunta } from "./estado";
 import type { Pieza } from "./tipos";
@@ -55,11 +56,6 @@ export function Cabecera({ titulo, sub, children, volver }: { titulo: ReactNode;
     </header>
   );
 }
-// Una sola sala de la oficina, como una cajita.
-export function Cajita({ sala, className }: { sala: string; className?: string }) {
-  const { d } = usePanel(); const html = useMemo(() => dibujarSala(sala, { equipo: d.estado.equipo.map((a) => ({ ...a, color: AGENTES_COLOR[a.id] })), datos: datosOficina(d) }), [d, sala]);
-  return <svg viewBox={VISTA_SALA} className={cx("oficina cajita", className)} aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />;
-}
 // Una pantalla vacía. Con `sala`, muestra a quien trabaja ahí: así se entiende quién la va a llenar.
 export function Vacio({ titulo, detalle, children, className, sala }: { titulo: string; detalle?: ReactNode; children?: ReactNode; className?: string; sala?: string }) {
   const p = sala ? puesto(sala) : undefined;
@@ -88,12 +84,12 @@ export function Interruptor({ texto, detalle, valor, cambiar, disabled }: { text
   return (
     <div className="flex items-center gap-4 py-2">
       <div className="min-w-0 flex-1"><strong className="block text-[15px] font-semibold leading-snug">{texto}</strong>{detalle && <span className="menor block">{detalle}</span>}</div>
-      <SquishSwitch checked={valor} onChange={cambiar} disabled={disabled} ariaLabel={texto} trackColor="#e9dce3" trackOnColor="#1e1219" thumbColor="#ffffff" width={50} height={30} />
+      <SquishSwitch checked={valor} onChange={cambiar} disabled={disabled} ariaLabel={texto} trackColor="#e6dcda" trackOnColor="#5b1227" thumbColor="#ffffff" width={50} height={30} />
     </div>
   );
 }
 export function Opciones<T extends string>({ nombre, valor, lista, cambiar, chico, disabled }: { nombre: string; valor: T; lista: [T, ReactNode][]; cambiar: (v: T) => void; chico?: boolean; disabled?: boolean }) {
-  return <RubberSegment items={lista.map(([value, label]) => ({ value, label }))} value={valor} onChange={(v) => cambiar(v as T)} size={chico ? "sm" : "md"} radius={999} equalSlots={false} trackColor="rgba(42,23,34,.065)" thumbColor="#1e1219" textColor="#5f4b57" activeTextColor="#ffffff" disabled={disabled} aria-label={nombre} />;
+  return <RubberSegment items={lista.map(([value, label]) => ({ value, label }))} value={valor} onChange={(v) => cambiar(v as T)} size={chico ? "sm" : "md"} radius={999} equalSlots={false} trackColor="rgba(36,21,26,.065)" thumbColor="#5b1227" textColor="#5f5052" activeTextColor="#ffffff" disabled={disabled} aria-label={nombre} />;
 }
 export function Campo({ nombre, ayuda, children, className }: { nombre: string; ayuda?: ReactNode; children: ReactNode; className?: string }) {
   return <label className={cx("campo", className)}><span>{nombre}</span>{children}{ayuda && <small>{ayuda}</small>}</label>;
@@ -101,21 +97,24 @@ export function Campo({ nombre, ayuda, children, className }: { nombre: string; 
 export function Contador({ valor, className, compacto }: { valor: number; className?: string; compacto?: boolean }) {
   return <CountUp to={valor} duration={1.1} separator="." className={className} format={compacto ? "compact" : "standard"} trigger="load" />;
 }
-export function AreaCreciente({ valor, cambiar, className, min = 1, ...resto }: { valor: string; cambiar: (v: string) => void; className?: string; min?: number; placeholder?: string; "aria-label"?: string; maxLength?: number; onBlur?: () => void; autoFocus?: boolean }) {
+/** Con `alEnviar`, Enter manda y Mayús + Enter baja de renglón, como en un chat. */
+export function AreaCreciente({ valor, cambiar, className, min = 1, alEnviar, ...resto }: { valor: string; cambiar: (v: string) => void; className?: string; min?: number; alEnviar?: () => void; placeholder?: string; "aria-label"?: string; maxLength?: number; onBlur?: () => void; autoFocus?: boolean }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   useEffect(() => { const t = ref.current; if (!t) return; t.style.height = "0px"; t.style.height = `${t.scrollHeight}px`; }, [valor]);
-  return <textarea ref={ref} rows={min} value={valor} onChange={(e) => cambiar(e.target.value)} className={cx("block w-full resize-none overflow-hidden bg-transparent outline-none", className)} {...resto} />;
+  return <textarea ref={ref} rows={min} value={valor} onChange={(e) => cambiar(e.target.value)} onKeyDown={alEnviar ? (e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); alEnviar(); } } : undefined} className={cx("block w-full resize-none overflow-hidden bg-transparent outline-none", className)} {...resto} />;
 }
 export function useAncho<T extends HTMLElement>() {
-  const ref = useRef<T>(null); const [ancho, setAncho] = useState(0);
-  useEffect(() => { const x = ref.current; if (!x) return; const o = new ResizeObserver(([e]) => setAncho(e.contentRect.width)); o.observe(x); return () => o.disconnect(); }, []);
+  // La caja puede aparecer después, cuando llegan los datos: por eso se busca en cada pintada.
+  const ref = useRef<T>(null); const [ancho, setAncho] = useState(0); const [caja, setCaja] = useState<T | null>(null); useEffect(() => { setCaja(ref.current); });
+  useEffect(() => { if (!caja) return; const o = new ResizeObserver(([e]) => setAncho(e.contentRect.width)); o.observe(caja); return () => o.disconnect(); }, [caja]);
   return [ref, ancho] as const;
 }
 
 // ————— Caras y logos —————
+// Cada quien se reconoce por el objeto de su mesa.
 export function Cara({ id, tam = 30, fondo }: { id: string; tam?: number; fondo?: string }) {
-  const FONDO: Record<string, string> = { abril: "#fff0c2", simon: "#dcecfb", greta: "#fcdde7", tomas: "#ffe3d3", vera: "#ebe2fb", luna: "#fde4f0", pipe: "#dcf3e6", julia: "#ddeaf3", iris: "#d8f1ef", olmo: "#f3e6d8" };
-  return <span className="inline-grid flex-none place-items-center overflow-hidden rounded-full" style={{ width: tam, height: tam, background: fondo || FONDO[id] || "#fce4ee" }} aria-hidden="true"><svg viewBox="-16 -17 32 32" width={tam * 0.92} height={tam * 0.92} dangerouslySetInnerHTML={{ __html: caraSvg(id) }} /></span>;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <span className="inline-grid flex-none place-items-center overflow-hidden rounded-full" style={{ width: tam, height: tam, background: fondo || "var(--petalo)" }} aria-hidden="true"><img src={objeto(id)} alt="" width={tam} height={tam} className="size-full object-cover" /></span>;
 }
 export function LogoRed({ red, tam = 16 }: { red: string; tam?: number }) {
   const p = { width: tam, height: tam, viewBox: "0 0 24 24", "aria-hidden": true } as const;
@@ -129,12 +128,12 @@ export const RedNombre = ({ red, tam = 15 }: { red: string; tam?: number }) => <
 
 // ————— Portadas: un video tuyo se ve como tu marca aunque todavía no esté grabado —————
 export const TONOS: { fondo: string; letra: string; fuerte: string; sombra: boolean }[] = [
-  { fondo: "radial-gradient(120% 62% at 6% 0%, #f9a3c6 0%, transparent 62%), radial-gradient(95% 55% at 104% 34%, #ff9b80 0%, transparent 64%), radial-gradient(130% 52% at 50% 108%, #f9d65c 0%, transparent 64%), #ea4d8d", letra: "#fff", fuerte: "#fff", sombra: true },
-  { fondo: "radial-gradient(110% 60% at 100% 0%, #fffdf0 0%, transparent 60%), radial-gradient(120% 60% at 0% 100%, #ffb3a0 0%, transparent 62%), #f8de63", letra: "#2a1722", fuerte: "#2a1722", sombra: false },
-  { fondo: "radial-gradient(120% 60% at 100% 4%, #ffd3e3 0%, transparent 62%), radial-gradient(120% 70% at 0% 96%, #d9c8f8 0%, transparent 60%), #fbe9f1", letra: "#2a1722", fuerte: "#bd2d6b", sombra: false },
-  { fondo: "radial-gradient(110% 55% at 90% 6%, #ec5594 0%, transparent 62%), radial-gradient(100% 50% at 0% 104%, #8d2b57 0%, transparent 66%), #26131d", letra: "#fff", fuerte: "#ffd3e3", sombra: false },
-  { fondo: "radial-gradient(120% 60% at 0% 0%, #ffd9b8 0%, transparent 60%), radial-gradient(110% 60% at 100% 100%, #f1609c 0%, transparent 62%), #ff9f83", letra: "#2a1722", fuerte: "#2a1722", sombra: false },
-  { fondo: "radial-gradient(110% 60% at 0% 6%, #ffffff 0%, transparent 60%), radial-gradient(120% 60% at 100% 100%, #f9cfe0 0%, transparent 64%), #fff3f7", letra: "#2a1722", fuerte: "#bd2d6b", sombra: false },
+  { fondo: "radial-gradient(110% 56% at 92% 0%, #a4435c 0%, transparent 64%), radial-gradient(120% 60% at 0% 104%, #37091a 0%, transparent 66%), #6b1630", letra: "#fff", fuerte: "#f3d3d3", sombra: false },
+  { fondo: "radial-gradient(110% 60% at 100% 0%, #fdf8f0 0%, transparent 62%), radial-gradient(120% 60% at 0% 100%, #dcb79f 0%, transparent 62%), #ead9bd", letra: "#24151a", fuerte: "#6b1630", sombra: false },
+  { fondo: "radial-gradient(120% 60% at 100% 4%, #fbf1ee 0%, transparent 62%), radial-gradient(120% 70% at 0% 96%, #d3a0a9 0%, transparent 62%), #ecd3d3", letra: "#24151a", fuerte: "#6b1630", sombra: false },
+  { fondo: "radial-gradient(110% 55% at 90% 6%, #6f1c36 0%, transparent 64%), radial-gradient(100% 50% at 0% 104%, #471022 0%, transparent 66%), #1f0a11", letra: "#fff", fuerte: "#e8bcc3", sombra: false },
+  { fondo: "radial-gradient(120% 60% at 0% 0%, #f1ddcd 0%, transparent 62%), radial-gradient(110% 60% at 100% 100%, #a4586a 0%, transparent 64%), #d3a398", letra: "#24151a", fuerte: "#4a0e20", sombra: false },
+  { fondo: "radial-gradient(110% 60% at 0% 6%, #ffffff 0%, transparent 60%), radial-gradient(120% 60% at 100% 100%, #e7cccf 0%, transparent 64%), #f8f2f0", letra: "#24151a", fuerte: "#8e2644", sombra: false },
 ];
 export function TextoGancho({ texto, tono = 0, alto = "centro", escala = 1, sobreImagen }: { texto: string; tono?: number; alto?: "arriba" | "centro" | "abajo"; escala?: number; sobreImagen?: boolean }) {
   const [a, b] = partirGancho(texto); const t = TONOS[tono % TONOS.length]; const letra = sobreImagen ? "#fff" : t.letra;
@@ -153,7 +152,7 @@ export function Portada({ imagen, video, texto = "", tono = 0, alto = "centro", 
   return (
     <div className={cx("marco-9-16", className)} style={{ containerType: "inline-size", background: hay ? undefined : TONOS[tono % TONOS.length].fondo }} role={etiqueta ? "img" : undefined} aria-label={etiqueta}>
       {video ? <video src={video} poster={imagen} muted loop playsInline preload="metadata" autoPlay={reproducir} /> : imagen ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={imagen} alt="" loading="lazy" decoding="async" /> : null}
-      {hay && !sinTexto && texto && <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[64%] bg-[linear-gradient(to_top,rgba(62,14,38,.72),rgba(62,14,38,.42)_46%,transparent)]" />}
+      {hay && !sinTexto && texto && <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[64%] bg-[linear-gradient(to_top,rgba(64,22,32,.72),rgba(64,22,32,.42)_46%,transparent)]" />}
       {!sinTexto && texto && <TextoGancho texto={texto} tono={tono} alto={hay ? "abajo" : alto} sobreImagen={hay} escala={escala} />}
       {children}
     </div>
@@ -177,6 +176,7 @@ export function SoltarArchivos({ aceptar, varios, alElegir, children, className,
   );
 }
 export const VIDEOS = "video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm";
+export const SONIDOS = "audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,.mp3,.m4a,.wav";
 export const IMAGENES = "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp";
 
 // Repite un fragmento [desde, hasta] de un video

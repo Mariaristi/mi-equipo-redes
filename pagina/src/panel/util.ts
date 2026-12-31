@@ -52,6 +52,7 @@ export const saludo = (h = new Date().getHours()) => (h < 5 || h >= 19 ? "Buenas
 // Un título dentro de una frase: sin el punto final, para que no queden dos seguidos.
 export const enFrase = (t: string) => t.trim().replace(/[.…]+$/, "");
 export const oficio = (o: string) => (/^linkedin$/i.test(o) ? "LinkedIn" : o.toLowerCase());
+export const esSonido = (n?: string) => /\.(mp3|m4a|wav)$/i.test(n || "");
 export const esVideo = (n?: string) => /\.(mp4|mov|webm)$/i.test(n || "");
 export const huecos = (t: string) => t.match(/\{[^{}\n]{2,80}\}/g) || [];
 

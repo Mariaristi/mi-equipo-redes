@@ -42,8 +42,10 @@ export function guardarCerebro(seccion, { contenido, estado, motivo = '', autor 
   if (!antes) throw new ErrorPedido(`La sección "${seccion}" no existe. Hay: ${cerebro().map((s) => s.seccion).join(', ')}.`, { codigo: 404 });
   const nuevo = contenido === undefined ? antes.contenido : texto(contenido, 12000);
   const nuevoEstado = !nuevo ? 'vacio' : estado || (autor === 'tú' ? 'confirmado' : 'por_confirmar');
+  const igual = nuevo === antes.contenido; // una línea tuya en una página a lápiz no vuelve tuya la página
+  const deDonde = autor !== 'tú' ? (igual ? antes.origen : `Lo propuso ${autor}`) : nuevoEstado === 'por_confirmar' ? antes.origen : igual ? 'Lo confirmaste tú' : 'Lo escribiste tú';
   transaccion(() => {
-    correr('UPDATE cerebro SET contenido = ?, estado = ?, origen = ?, actualizado = ? WHERE seccion = ?', nuevo, nuevoEstado, origen ?? (autor === 'tú' ? 'Lo escribiste tú' : antes.origen), ahora(), seccion);
+    correr('UPDATE cerebro SET contenido = ?, estado = ?, origen = ?, actualizado = ? WHERE seccion = ?', nuevo, nuevoEstado, origen ?? deDonde, ahora(), seccion);
     if (nuevo !== antes.contenido) insertar('cerebro_cambios', { seccion, antes: antes.contenido, despues: nuevo, motivo: texto(motivo, 300), autor, creado: ahora() });
   });
   if (autor !== 'tú' && nuevo !== antes.contenido) notificar({ clave: `cerebro-${seccion}-${Date.now()}`, tipo: 'estilo', agente: 'olmo', titulo: `Cambio propuesto en "${antes.titulo}"`, detalle: motivo || 'Léelo y confirma si suena a ti.', enlace: '#/estilo' });
@@ -87,7 +89,9 @@ export function cerrarEncargo(id, { estado = 'hecho', resultado = '', enlace = '
   if (!['hecho', 'error', 'cancelado', 'pendiente'].includes(estado)) throw new ErrorPedido('Un encargo se cierra como hecho, error o cancelado.');
   actualizar('encargos', e.id, { estado, resultado: texto(resultado, 2000), enlace: texto(enlace, 300), cerrado: estado === 'pendiente' ? null : ahora() });
   const a = agente(e.agente);
-  if (estado === 'hecho') notificar({ clave: `encargo-${e.id}-${Date.now()}`, tipo: 'encargo', agente: e.agente, titulo: `${a.nombre} terminó: ${e.titulo}`, detalle: texto(resultado, 200), enlace: enlace || `#/${a.vista}` });
+  // Un video entregado avisa cuando ya está armado, que es cuando se puede ver.
+  const seArma = e.tipo === 'montaje' && ['armando', 'por_aprobar'].includes(uno('SELECT estado FROM ediciones WHERE id = ?', e.datos?.edicion_id ?? 0)?.estado);
+  if (estado === 'hecho' && !seArma) notificar({ clave: `encargo-${e.id}-${Date.now()}`, tipo: 'encargo', agente: e.agente, titulo: `${a.nombre} terminó: ${e.titulo}`, detalle: texto(resultado, 200), enlace: enlace || `#/${a.vista}` });
   if (estado === 'error') notificar({ clave: `encargo-${e.id}-${Date.now()}`, tipo: 'problema', agente: e.agente, titulo: `${a.nombre} no pudo terminar un encargo`, detalle: texto([e.titulo, resultado].filter(Boolean).join('. '), 240), enlace: '#/oficina?ver=encargos' });
   avisarCambio();
   return porId('encargos', e.id);
@@ -167,7 +171,7 @@ export function salidaDeGancho(id, i, { fecha } = {}) {
 
 // ————— Carruseles: láminas que salen de un guion —————
 const TIPOS_LAMINA = ['portada', 'idea', 'cierre'];
-export const ESTILOS_LAMINA = ['petalo', 'crema', 'blanco', 'seda', 'noche'];
+export const ESTILOS_LAMINA = ['marfil', 'rosado', 'vinotinto', 'champana', 'petalo', 'crema', 'blanco', 'seda', 'noche'];
 export const carruseles = () => todos('SELECT * FROM carruseles ORDER BY actualizado DESC, id DESC');
 export function guardarCarrusel(c, autor = 'tú') {
   const previo = c.id ? exigir('carruseles', c.id, 'el carrusel') : null; const d = {};
@@ -179,6 +183,7 @@ export function guardarCarrusel(c, autor = 'tú') {
     if (!Array.isArray(c.laminas) || c.laminas.length < 2 || c.laminas.length > 10) throw new ErrorPedido('Un carrusel lleva entre 2 y 10 láminas.');
     d.laminas = c.laminas.map((l, i) => { const x = { tipo: TIPOS_LAMINA.includes(l?.tipo) ? l.tipo : 'idea', titulo: texto(l?.titulo, 160), texto: texto(l?.texto, 320) }; if (!x.titulo && !x.texto) throw new ErrorPedido(`La lámina ${i + 1} está vacía.`); return x; });
   }
+  if (!previo && !d.estilo) d.estilo = 'marfil';
   if (!previo && (!d.titulo || !d.laminas)) throw new ErrorPedido('El carrusel necesita un título y sus láminas.');
   // Si cambia lo que se ve, las imágenes que ya estaban dibujadas dejan de servir.
   const otro = previo && ((d.laminas && JSON.stringify(d.laminas) !== JSON.stringify(previo.laminas)) || (d.estilo && d.estilo !== previo.estilo));
@@ -201,13 +206,14 @@ export function salidaDeCarrusel(id, { medios = [], fecha } = {}) {
 export function borrarCarrusel(id) { const c = exigir('carruseles', id, 'el carrusel'); correr('DELETE FROM carruseles WHERE id = ?', c.id); borrarSueltos(c.medios); avisarCambio(); }
 // Borra archivos que ya nadie usa: ni una publicación, ni un guion, ni tu material.
 function borrarSueltos(nombres = []) {
-  const usados = new Set([...todos('SELECT medio, diseno FROM piezas').flatMap((p) => [p.medio, ...(p.diseno?.medios || [])]), ...todos('SELECT medios FROM carruseles').flatMap((c) => c.medios), ...todos('SELECT video, portada, ganchos FROM guiones').flatMap((g) => [g.video, g.portada, ...g.ganchos.map((x) => x.video)]), ...todos('SELECT archivo, portada FROM clips').flatMap((c) => [c.archivo, c.portada]), ...todos('SELECT archivo, portada, hoja FROM referencias').flatMap((r) => [r.archivo, r.portada, r.hoja])]);
+  const usados = new Set([...todos('SELECT medio, diseno FROM piezas').flatMap((p) => [p.medio, ...(p.diseno?.medios || [])]), ...todos('SELECT medios FROM carruseles').flatMap((c) => c.medios), ...todos('SELECT video, portada, ganchos FROM guiones').flatMap((g) => [g.video, g.portada, ...g.ganchos.map((x) => x.video)]), ...todos('SELECT archivo, portada FROM clips').flatMap((c) => [c.archivo, c.portada]), ...todos('SELECT salidas FROM ediciones').flatMap((e) => Object.values(e.salidas).flatMap((s) => [s.video, s.portada])), ...todos('SELECT archivo, portada, hoja FROM referencias').flatMap((r) => [r.archivo, r.portada, r.hoja])]);
   for (const f of nombres) if (f && !usados.has(f) && rutaMedio(f)) fs.rmSync(rutaMedio(f), { force: true });
 }
 
 // ————— Material: lo que grabas, repartido en carpetas —————
-export const CARPETAS = ['hablando', 'pantalla', 'apoyo', 'manos', 'memes', 'fotos'];
-export const material = () => todos('SELECT * FROM clips ORDER BY id DESC');
+export const CARPETAS = ['hablando', 'pantalla', 'apoyo', 'manos', 'memes', 'fotos', 'sonidos'];
+// El análisis de cada clip pesa y solo lo usa la sala de edición: aquí no viaja.
+export const material = () => todos('SELECT id, archivo, nombre, carpeta, sugerida, etiqueta, duracion, ancho, alto, portada, guion_id, notas, creado FROM clips ORDER BY id DESC');
 export function guardarClip(c) {
   const previo = c.id ? exigir('clips', c.id, 'el clip') : null; const d = {};
   if (c.nombre !== undefined) { d.nombre = texto(c.nombre, 120); if (!d.nombre) throw new ErrorPedido('Ponle un nombre al clip.'); }
@@ -218,7 +224,12 @@ export function guardarClip(c) {
   const id = insertar('clips', { ...d, archivo: c.archivo, sugerida: c.carpeta, duracion: c.duracion ?? null, ancho: c.ancho ?? null, alto: c.alto ?? null, portada: c.portada || '', creado: ahora() }); avisarCambio();
   return porId('clips', id);
 }
-export function borrarClip(id) { const c = exigir('clips', id, 'el clip'); correr('DELETE FROM clips WHERE id = ?', c.id); borrarSueltos([c.archivo, c.portada]); avisarCambio(); }
+export function borrarClip(id) {
+  const c = exigir('clips', id, 'el clip'); const usa = todos('SELECT id, titulo, clips_ids, plan FROM ediciones').filter((e) => e.clips_ids.includes(c.id));
+  const puesto = usa.find((e) => [...e.plan.cortes, ...e.plan.capas, ...(e.plan.musica ? [e.plan.musica] : [])].some((x) => x.clip === c.id)); if (puesto) throw new ErrorPedido(`Este clip está en el video "${puesto.titulo}". Sácalo de ahí primero.`, { codigo: 409 });
+  for (const e of usa) correr('UPDATE ediciones SET clips_ids = ?, pulso = pulso + 1 WHERE id = ?', e.clips_ids.filter((x) => x !== c.id), e.id);
+  for (const f of ['mp4', 'tira.jpg']) fs.rmSync(path.join(MEDIOS, 'taller', `clip-${c.id}.${f}`), { force: true }); correr('DELETE FROM clips WHERE id = ?', c.id); borrarSueltos([c.archivo, c.portada]); avisarCambio();
+}
 
 // ————— Referencias —————
 export const referencias = () => todos('SELECT * FROM referencias ORDER BY id DESC');

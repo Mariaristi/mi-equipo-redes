@@ -10,17 +10,18 @@ import * as instagram from './conectores/instagram.mjs';
 import * as linkedin from './conectores/linkedin.mjs';
 import * as perplexity from './conectores/perplexity.mjs';
 import { actualizar, ahora, ajuste, correr, guardarAjuste, porId, todos } from './db.mjs';
+import { RUTAS_EDICION } from './edicion/rutas.ts';
 import { TIPOS_ENCARGO } from './equipo.mjs';
 import { guardarMetrica, mediana, resumen } from './metricas.mjs';
 import { propuestas } from './ideas.mjs';
-import { estadoMotor, motorOcupado, trabajar } from './motor.mjs';
+import { conectarClaude, estadoMotor, motorOcupado, trabajar } from './motor.mjs';
 import * as n from './nucleo.mjs';
 import { actualizarRadar, busquedas, estadoRadar, investigar } from './radar.mjs';
 import { guardarRutina, rutinas, sincronizarComentarios, sincronizarNumeros } from './rutinas.mjs';
 import { analizarReferencia, clasificarClip, hayWhisper, portada, revisarCorte, transcribir } from './video.mjs';
 
 const { ErrorPedido } = n;
-const EXTENSIONES = new Set(['.mp4', '.mov', '.webm', '.jpg', '.jpeg', '.png', '.webp']);
+const EXTENSIONES = new Set(['.mp4', '.mov', '.webm', '.jpg', '.jpeg', '.png', '.webp', '.mp3', '.m4a', '.wav']);
 
 // Enlaces de referencia → reproductor oficial de cada red
 export function leerEnlace(u) {
@@ -66,7 +67,7 @@ export const completarPortadas = async () => {
 
 async function recibirArchivo(req, nombre) {
   const ext = path.extname(nombre || '').toLowerCase();
-  if (!EXTENSIONES.has(ext)) throw new ErrorPedido('Sube un video MP4 o MOV, o una imagen JPG o PNG.');
+  if (!EXTENSIONES.has(ext)) throw new ErrorPedido('Sube un video MP4 o MOV, una imagen JPG o PNG, o una canción MP3.');
   const limpio = path.parse(nombre).name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48).toLowerCase() || 'archivo';
   const final = `${limpio}-${crypto.randomBytes(3).toString('hex')}${ext}`; const temporal = path.join(MEDIOS, `.${final}.parte`);
   let peso = 0; const TOPE = 600e6; if (Number(req.headers['content-length']) > TOPE) throw new ErrorPedido('El archivo pesa más de 600 MB.');
@@ -111,6 +112,7 @@ async function todo() {
 
 const PROBAR = { buffer, instagram, linkedin, perplexity };
 export const RUTAS = [
+  ...RUTAS_EDICION,
   ['GET', /^\/api\/todo$/, () => todo()],
   ['GET', /^\/api\/metricas$/, ({ q }) => resumen({ red: q.get('red') || '', dias: Number(q.get('dias') || 90) })],
 
@@ -175,6 +177,7 @@ export const RUTAS = [
   ['POST', /^\/api\/encargos$/, ({ c }) => n.crearEncargo({ ...c, origen: 'panel' })],
   ['POST', /^\/api\/encargos\/(\d+)\/cancelar$/, ({ p: [id] }) => n.cerrarEncargo(id, { estado: 'cancelado' })],
   ['POST', /^\/api\/encargos\/(\d+)\/repetir$/, ({ p: [id] }) => n.cerrarEncargo(id, { estado: 'pendiente' })],
+  ['POST', /^\/api\/motor\/entrar$/, () => conectarClaude()],
   ['POST', /^\/api\/motor\/trabajar$/, async () => { const m = await estadoMotor({ fresco: true }); if (!m.instalado) throw new ErrorPedido('Claude Code no está instalado en este computador. Mira cómo en Conexiones.', { codigo: 409 }); if (!m.conSesion) throw new ErrorPedido('Claude Code no tiene tu sesión abierta. Mira cómo en Conexiones.', { codigo: 409 }); trabajar().catch((e) => console.error('[motor]', e.message)); return { ok: true }; }],
 
   ['POST', /^\/api\/radar\/actualizar$/, () => actualizarRadar()],

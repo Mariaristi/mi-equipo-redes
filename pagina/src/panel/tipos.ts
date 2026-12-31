@@ -2,7 +2,7 @@
 export type Red = "instagram" | "tiktok" | "linkedin";
 export interface Agente { id: string; nombre: string; oficio: string; hace: string; vista: string; color: string; frase: string; trabaja: boolean; encola: number; cantidad: number }
 export interface Pendiente { clase: "pieza" | "a_mano"; id: number; titulo: string; detalle: string; red: Red; tipo: string; fecha: string | null; sale_solo: string | null; mal?: boolean; listo?: boolean; enlace: string }
-export interface Encargo { id: number; tipo: string; agente: string; titulo: string; pedido: string; estado: "pendiente" | "en_curso" | "error" | "hecho" | "cancelado"; resultado: string; enlace: string; creado: string; cerrado?: string | null }
+export interface Encargo { id: number; tipo: string; agente: string; titulo: string; pedido: string; estado: "pendiente" | "en_curso" | "error" | "hecho" | "cancelado"; resultado: string; enlace: string; creado: string; cerrado?: string | null; datos?: { edicion_id?: number } }
 export interface Gancho { texto: string; porque: string; aprobado?: boolean; video?: string }
 export interface RefToma { id: number; desde: number; hasta: number; que: string }
 export interface Toma { desde: number; hasta: number; dices: string; pantalla: string; texto: string; editar: string; refs: RefToma[] }

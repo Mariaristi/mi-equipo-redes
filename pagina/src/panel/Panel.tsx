@@ -1,11 +1,17 @@
 "use client";
+import dynamic from "next/dynamic";
+import { useSyncExternalStore } from "react";
 import { Avisos } from "./Avisos";
 import { Proveedor } from "./estado";
 import { Marca } from "./Logo";
 import { Marco } from "./Marco";
 import { Seda } from "./Seda";
 
+const Pintor = dynamic(() => import("./edicion/Pintor"), { ssr: false });
+const quieto = () => () => {}; const sinVentana = () => process.env.NEXT_PUBLIC_MUESTRA !== "1" && location.hash.startsWith("#/pintor");
 export function Panel() {
+  // El navegador sin ventana que dibuja los videos solo necesita esa página, no el panel entero.
+  if (useSyncExternalStore(quieto, sinVentana, () => false)) return <Pintor />;
   return (
     <>
       <Seda />

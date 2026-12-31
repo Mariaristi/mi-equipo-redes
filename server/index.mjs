@@ -5,18 +5,20 @@ import http from 'node:http';
 import path from 'node:path';
 import { pipeline } from 'node:stream';
 import { CERROJO } from './cerrojo.mjs';
-import { MEDIOS, PUERTO, RAIZ } from './config.mjs';
+import { CASA, MEDIOS, PUERTO, RAIZ } from './config.mjs';
 import { db } from './db.mjs';
 import { completarPortadas, RUTAS, recibirArchivo } from './api.mjs';
 import * as linkedin from './conectores/linkedin.mjs';
+import { detalle, pulso, retomar } from './edicion/mesa.ts';
+import { recibirDibujo } from './edicion/pintor.ts';
 import { bus, ErrorPedido } from './nucleo.mjs';
 import { arrancar } from './rutinas.mjs';
 import { sembrar } from './semilla.mjs';
 
 // panel/ es el panel nuevo, ya armado (ver scripts/armar.mjs). web/ es el anterior: queda de respaldo con EQUIPO_WEB=viejo.
-const NUEVO = path.join(RAIZ, 'panel');
+const NUEVO = process.env.EQUIPO_PANEL || path.join(RAIZ, 'panel');
 const WEB = process.env.EQUIPO_WEB !== 'viejo' && fs.existsSync(path.join(NUEVO, 'index.html')) ? NUEVO : path.join(RAIZ, 'web');
-const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm', '.ico': 'image/x-icon', '.avif': 'image/avif', '.woff2': 'font/woff2', '.json': 'application/json; charset=utf-8', '.txt': 'text/plain; charset=utf-8' };
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm', '.ico': 'image/x-icon', '.avif': 'image/avif', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.wav': 'audio/wav', '.json': 'application/json; charset=utf-8', '.txt': 'text/plain; charset=utf-8' };
 const PERMITIDOS = new Set([`localhost:${PUERTO}`, `127.0.0.1:${PUERTO}`]);
 
 const json = (res, estado, cuerpo) => { const b = JSON.stringify(cuerpo); res.writeHead(estado, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(b); };
@@ -67,6 +69,7 @@ const servidor = http.createServer(async (req, res) => {
     const url = new URL(req.url, `http://localhost:${PUERTO}`); let ruta; try { ruta = decodeURIComponent(url.pathname); } catch { return json(res, 400, { error: 'Esa dirección está mal escrita.' }); }
     // Ninguna otra página abierta en el navegador puede usar el panel, ni siquiera para leer.
     if (ruta.startsWith('/api/') && !['same-origin', 'none', undefined].includes(req.headers['sec-fetch-site'])) return json(res, 403, { error: 'Pedido rechazado: no salió del panel.' });
+    if (req.headers['x-equipo-casa'] && req.headers['x-equipo-casa'] !== CASA) return json(res, 409, { error: 'El panel que está abierto trabaja con otra carpeta de datos.' });
     const lectura = req.method === 'GET' || req.method === 'HEAD';
     if (!lectura) {
       const origen = req.headers.origin;
@@ -76,6 +79,15 @@ const servidor = http.createServer(async (req, res) => {
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' }); res.write('retry: 2000\n\n');
       oyentes.add(res); req.on('close', () => oyentes.delete(res)); return;
     }
+    // Una edición en vivo: apenas Claude toca algo, llega a la pantalla. Los clips solo viajan cuando cambian, porque pesan.
+    const vivo = ruta.match(/^\/api\/ediciones\/(\d+)\/vivo$/);
+    if (vivo) {
+      const id = Number(vivo[1]); detalle(id); res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' }); res.write('retry: 1500\n\n'); let iba = -1; let clips = '';
+      const mandarla = () => { const p = pulso(id); if (p < 0) { res.write('event: borrada\ndata: {}\n\n'); return res.end(); } if (p === iba) return; iba = p; const { clips: c, ...e } = detalle(id); const x = JSON.stringify(c); res.write(`event: edicion\ndata: ${JSON.stringify(x === clips ? e : { ...e, clips: c })}\n\n`); clips = x; };
+      const reloj = setInterval(() => { try { mandarla(); } catch { res.end(); } }, 180); const fin = () => clearInterval(reloj); res.on('close', fin); mandarla(); return;
+    }
+    const dibujo = req.method === 'POST' && ruta.match(/^\/api\/pintor\/(\w+)\/([\w-]+\.(?:png|jpg))$/);
+    if (dibujo) return json(res, 200, await recibirDibujo(req, dibujo[1], dibujo[2]));
     if (ruta === '/oauth/linkedin/inicio') { res.writeHead(302, { location: linkedin.direccionDePermiso() }); return res.end(); }
     if (ruta === '/oauth/linkedin') {
       res.setHeader('content-type', 'text/html; charset=utf-8');
@@ -107,7 +119,7 @@ servidor.on('error', (e) => {
   throw e;
 });
 servidor.listen(PUERTO, '127.0.0.1', () => {
-  sembrar(); if (!process.env.EQUIPO_QUIETO) { arrancar(); completarPortadas().catch(() => {}); }
+  sembrar(); if (!process.env.EQUIPO_QUIETO) { arrancar(); completarPortadas().catch(() => {}); retomar(); }
   console.log(`\n  Mi equipo está abierto en http://localhost:${PUERTO}\n  Deja esta ventana abierta mientras lo uses. Para cerrarlo: Ctrl + C.\n`);
   abrirNavegador();
 });

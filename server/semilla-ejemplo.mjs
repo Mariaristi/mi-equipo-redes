@@ -50,7 +50,7 @@ Lo primero será un video corto esta semana:
 {enlace de tu TikTok}
 
 ¿Qué te gustaría ver primero?` },
-  { dia: 1, hora: 11, tipo: 'historia', titulo: 'Mañana hay video nuevo', diseno: { plantilla: 'titular', titulo: 'Mañana hay video nuevo', detalle: 'Es corto y útil.', fondo: 'rosa', sticker: 'Cuenta regresiva' } },
-  { dia: 2, hora: 10, tipo: 'historia', titulo: '¿Qué te quita más tiempo?', diseno: { plantilla: 'pregunta', titulo: '¿Qué te quita más tiempo?', detalle: 'Elijo una respuesta y la resuelvo en video.', fondo: 'mantequilla', sticker: 'Caja de preguntas' } },
-  { dia: 3, hora: 13, tipo: 'historia', titulo: 'Lo que vas a ver aquí', diseno: { plantilla: 'lista', titulo: 'Lo que vas a ver aquí', puntos: ['Cómo hago las cosas', 'Herramientas que pruebo', 'Lo que me sale mal'], fondo: 'seda', sticker: '' } },
+  { dia: 1, hora: 11, tipo: 'historia', titulo: 'Mañana hay video nuevo', diseno: { plantilla: 'titular', titulo: 'Mañana hay video nuevo', detalle: 'Es corto y útil.', fondo: 'marfil', sticker: 'Cuenta regresiva' } },
+  { dia: 2, hora: 10, tipo: 'historia', titulo: '¿Qué te quita más tiempo?', diseno: { plantilla: 'pregunta', titulo: '¿Qué te quita más tiempo?', detalle: 'Elijo una respuesta y la resuelvo en video.', fondo: 'champana', sticker: 'Caja de preguntas' } },
+  { dia: 3, hora: 13, tipo: 'historia', titulo: 'Lo que vas a ver aquí', diseno: { plantilla: 'lista', titulo: 'Lo que vas a ver aquí', puntos: ['Cómo hago las cosas', 'Herramientas que pruebo', 'Lo que me sale mal'], fondo: 'vinotinto', sticker: '' } },
 ];

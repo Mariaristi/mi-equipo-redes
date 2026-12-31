@@ -181,7 +181,7 @@ test('respuestas "solas, con freno": esperan su tiempo y las pegadas a mano nunc
 // ————— Memoria y metas —————
 test('un agente propone cambios de estilo, pero solo tú los confirmas', () => {
   n.guardarCerebro('voz', { contenido: 'Frases cortas.' }); assert.equal(uno("SELECT estado FROM cerebro WHERE seccion = 'voz'").estado, 'confirmado');
-  const r = n.guardarCerebro('voz', { contenido: 'Frases largas.', estado: 'por_confirmar', autor: 'Olmo', motivo: 'Otro chat' }); assert.equal(r.estado, 'por_confirmar'); assert.equal(n.cambiosCerebro()[0].antes, 'Frases cortas.', 'lo anterior no se pierde');
+  const r = n.guardarCerebro('voz', { contenido: 'Frases largas.', estado: 'por_confirmar', autor: 'Olmo', motivo: 'Otro chat' }); assert.equal(r.estado, 'por_confirmar'); assert.equal(r.origen, 'Lo propuso Olmo'); assert.equal(n.guardarCerebro('voz', { contenido: 'Frases largas.\n- Y una mía', estado: 'por_confirmar' }).origen, 'Lo propuso Olmo', 'una línea tuya no vuelve tuya la página'); assert.equal(n.guardarCerebro('voz', { estado: 'confirmado' }).origen, 'Lo confirmaste tú'); assert.equal(n.guardarCerebro('voz', { contenido: 'Frases cortas.' }).origen, 'Lo escribiste tú'); n.guardarCerebro('voz', { contenido: 'Frases largas.', estado: 'por_confirmar', autor: 'Olmo', motivo: 'Otro chat' }); assert.equal(n.cambiosCerebro()[0].antes, 'Frases cortas.', 'lo anterior no se pierde');
 });
 
 test('las metas se celebran una vez, y no las que ya tenías al conectar', () => {

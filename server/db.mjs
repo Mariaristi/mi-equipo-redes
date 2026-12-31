@@ -56,6 +56,17 @@ CREATE TABLE IF NOT EXISTS clips (
   duracion REAL, ancho INTEGER, alto INTEGER, portada TEXT DEFAULT '', guion_id INTEGER REFERENCES guiones(id) ON DELETE SET NULL,
   notas TEXT DEFAULT '', creado TEXT NOT NULL);
 
+-- Una edición: tus clips, el corte que arma Claude y lo que cambia en cada red.
+CREATE TABLE IF NOT EXISTS ediciones (
+  id INTEGER PRIMARY KEY, titulo TEXT NOT NULL, guion_id INTEGER REFERENCES guiones(id) ON DELETE SET NULL, pedido TEXT DEFAULT '',
+  estado TEXT NOT NULL DEFAULT 'juntando', clips_ids TEXT NOT NULL DEFAULT '[]', plan TEXT NOT NULL, versiones TEXT NOT NULL, apuntes TEXT NOT NULL DEFAULT '[]',
+  salidas TEXT NOT NULL DEFAULT '{}', vueltas TEXT NOT NULL DEFAULT '[]', avance TEXT DEFAULT '', error TEXT DEFAULT '', rev INTEGER NOT NULL DEFAULT 1, pulso INTEGER NOT NULL DEFAULT 0, creado TEXT NOT NULL, actualizado TEXT NOT NULL);
+-- Cada cosa que Claude hace en una edición, para verla en vivo y poder repasarla después.
+CREATE TABLE IF NOT EXISTS edicion_pasos (
+  id INTEGER PRIMARY KEY, edicion_id INTEGER NOT NULL REFERENCES ediciones(id) ON DELETE CASCADE, quien TEXT NOT NULL, herramienta TEXT DEFAULT '', texto TEXT NOT NULL,
+  datos TEXT DEFAULT '{}', estado TEXT NOT NULL DEFAULT 'hecho', creado TEXT NOT NULL, cerrado TEXT);
+CREATE INDEX IF NOT EXISTS pasos_edicion ON edicion_pasos (edicion_id, id);
+
 CREATE TABLE IF NOT EXISTS comentarios (
   id INTEGER PRIMARY KEY, red TEXT NOT NULL, externo_id TEXT NOT NULL, via TEXT NOT NULL DEFAULT 'pegado', video TEXT DEFAULT '',
   autor TEXT DEFAULT '', texto TEXT NOT NULL, url TEXT DEFAULT '', publicado TEXT, respuesta TEXT DEFAULT '',
@@ -82,12 +93,12 @@ CREATE TABLE IF NOT EXISTS notificaciones (
 `);
 
 // Columnas que llegaron después. Se agregan una vez y no tocan lo que ya tenías guardado.
-for (const [tabla, columna, tipo] of [['guiones', 'portada', "TEXT DEFAULT ''"]]) {
+for (const [tabla, columna, tipo] of [['guiones', 'portada', "TEXT DEFAULT ''"], ['clips', 'analisis', "TEXT DEFAULT ''"], ['clips', 'etiqueta', "TEXT DEFAULT ''"]]) {
   const esta = () => db.prepare(`PRAGMA table_info(${tabla})`).all().some((c) => c.name === columna);
   if (!esta()) try { db.exec(`ALTER TABLE ${tabla} ADD COLUMN ${columna} ${tipo}`); } catch (e) { if (!esta()) throw e; } // el panel y un chat pueden abrir a la vez
 }
 
-const COLUMNAS_JSON = new Set(['cortes', 'desglose', 'datos', 'ganchos', 'tomas', 'redes', 'fuentes', 'avisos', 'revision', 'diseno', 'laminas', 'medios']);
+const COLUMNAS_JSON = new Set(['cortes', 'desglose', 'datos', 'ganchos', 'tomas', 'redes', 'fuentes', 'avisos', 'revision', 'diseno', 'laminas', 'medios', 'analisis', 'clips_ids', 'plan', 'versiones', 'apuntes', 'salidas', 'vueltas']);
 const abrir = (fila) => {
   if (!fila) return null;
   const o = { ...fila };

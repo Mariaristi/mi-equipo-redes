@@ -4,7 +4,7 @@ Panel local y equipo de diez agentes para llevar una marca personal en TikTok, I
 
 ![La oficina: cada agente en su sala, con lo que hace](capturas/oficina.webp)
 
-La primera pantalla es la oficina. Una línea rosada sigue el camino de un video, desde que Simón encuentra una novedad hasta que Pipe responde los comentarios. Al tocar una sala se ve qué hace esa persona, qué necesita y qué deja.
+La primera pantalla es la oficina. Una línea vinotinto sigue el camino de un video, desde que Simón encuentra una novedad hasta que Pipe responde los comentarios. Al tocar una sala se ve qué hace esa persona, qué necesita y qué deja.
 
 ## Usarlo
 

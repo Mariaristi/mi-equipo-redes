@@ -12,7 +12,7 @@ Por cada encargo:
 
 1. `tomar_encargo`, con el número si te dieron uno. Sin número toma el más antiguo. Devuelve el pedido, el tipo y el agente.
 2. Haz el trabajo como ese agente. Su oficio y su criterio están en `.claude/agents/<agente>.md`; si no los tienes ya a la vista, léelos antes de empezar.
-3. Guarda el resultado con la herramienta de su oficio: `guardar_guion`, `guardar_carrusel`, `guardar_desglose`, `proponer_publicacion`, `proponer_respuesta` o `proponer_estilo`.
+3. Guarda el resultado con la herramienta de su oficio: `guardar_guion`, `guardar_carrusel`, `guardar_desglose`, `proponer_publicacion`, `proponer_respuesta`, `proponer_estilo` o, si es editar un video, `entregar_edicion`.
 4. `cerrar_encargo` con una o dos frases que le sirvan a la persona: qué quedó listo y qué tiene que decidir o comprobar. Si no se pudo, ciérralo con estado `error` y di qué falta.
 
 Si la persona no pidió uno en particular, sigue con el siguiente hasta que no queden.

@@ -10,13 +10,13 @@ interface Abierta extends Pregunta { responder(v: boolean): void }
 
 export interface Panel {
   d: Todo; ruta: Ruta; modo: Fuente["modo"]; soloMuestra: boolean;
-  api: Fuente["api"]; subir: Fuente["subir"]; medio: Fuente["medio"];
+  api: Fuente["api"]; subir: Fuente["subir"]; medio: Fuente["medio"]; seguir: Fuente["seguir"];
   ir(h: string): void; recargar(): Promise<void>;
   avisar(texto: string, op?: { tipo?: "bien" | "mal"; enlace?: string; etiqueta?: string }): void;
   preguntar(p: Pregunta): Promise<boolean>;
   copiar(texto: string, dicho?: string): Promise<void>;
   pedir(tipo: string, texto: string, extra?: { titulo?: string; datos?: Record<string, unknown> }): Promise<void>;
-  cambiarModo(m: Fuente["modo"]): void;
+  cambiarModo(m: Fuente["modo"], a?: string): void;
   pieza: number | null; abrirPieza(id: number | null): void;
   idea: { texto: string } | null; abrirIdea(x: { texto: string } | null): void;
 }
@@ -24,7 +24,7 @@ const Contexto = createContext<Panel | null>(null);
 export const usePanel = () => { const p = useContext(Contexto); if (!p) throw new Error("Falta el panel"); return p; };
 
 const SOLO_MUESTRA = process.env.NEXT_PUBLIC_MUESTRA === "1";
-const VISTAS = ["oficina", "inicio", "estadisticas", "edicion", "carruseles", "ganchos", "guiones", "comentarios", "linkedin", "historias", "radar", "calendario", "material", "estilo", "referentes", "conexiones", "notificaciones"];
+const VISTAS = ["oficina", "inicio", "estadisticas", "montaje", "edicion", "carruseles", "ganchos", "guiones", "comentarios", "linkedin", "historias", "radar", "calendario", "material", "estilo", "referentes", "conexiones", "notificaciones"];
 
 export function leerRuta(hash: string): Ruta {
   const [camino, q = ""] = hash.replace(/^#\/?/, "").split("?");
@@ -36,7 +36,7 @@ export function leerRuta(hash: string): Ruta {
   return { vista: VISTAS.includes(vista) ? vista : "oficina", id, sub, q: params };
 }
 
-export const QUIEN: Record<string, string> = { linkedin: "Julia", historias: "Luna", respuestas: "Pipe", guion: "Tomás", edicion: "Vera", semana: "Abril", metricas: "Iris", radar: "Simón", referencia: "Greta", estilo: "Olmo", libre: "Abril" };
+export const QUIEN: Record<string, string> = { linkedin: "Julia", historias: "Luna", respuestas: "Pipe", guion: "Tomás", edicion: "Vera", montaje: "Vera", semana: "Abril", metricas: "Iris", radar: "Simón", referencia: "Greta", estilo: "Olmo", libre: "Abril" };
 const PISTAS: [RegExp, string][] = [[/linkedin/i, "linkedin"], [/historia/i, "historias"], [/comentario|respond/i, "respuestas"], [/gui[oó]n|video|reel|tiktok/i, "guion"], [/semana|calendario/i, "semana"], [/n[uú]mero|estad[ií]stica|m[eé]trica|vistas/i, "metricas"], [/investiga|busca|novedad|tendencia|averigua/i, "radar"], [/estilo|mi voz/i, "estilo"]];
 export const tipoDePedido = (t: string) => PISTAS.find(([p]) => p.test(t))?.[1] || "libre";
 
@@ -101,10 +101,10 @@ export function Proveedor({ children, alCargar, alFallar }: { children: ReactNod
     avisar(listo ? `${QUIEN[tipo]} ya lo está haciendo.` : `Quedó anotado para ${QUIEN[tipo]}.`, { enlace: "#/oficina?ver=encargos", etiqueta: listo ? "Ver" : "Cómo se hace" });
     await recargar();
   }, [fuente, avisar, recargar]);
-  const cambiarModo = useCallback((m: Fuente["modo"]) => { try { localStorage.setItem("modo", m); } catch { /* sin almacenamiento */ } setD(null); setError(""); location.hash = "#/oficina"; void elegir(m); }, [elegir]);
+  const cambiarModo = useCallback<Panel["cambiarModo"]>((m, a = "#/oficina") => { try { localStorage.setItem("modo", m); } catch { /* sin almacenamiento */ } setD(null); setError(""); location.hash = a; void elegir(m); }, [elegir]);
 
   const valor = useMemo<Panel | null>(() => (d && fuente ? {
-    d, ruta, modo: fuente.modo, soloMuestra: SOLO_MUESTRA, api: fuente.api, subir: fuente.subir, medio: fuente.medio, ir, recargar, avisar, preguntar, copiar, pedir, cambiarModo,
+    d, ruta, modo: fuente.modo, soloMuestra: SOLO_MUESTRA, api: fuente.api, subir: fuente.subir, medio: fuente.medio, seguir: fuente.seguir, ir, recargar, avisar, preguntar, copiar, pedir, cambiarModo,
     pieza, abrirPieza: setPieza, idea, abrirIdea: setIdea,
   } : null), [d, fuente, ruta, ir, recargar, avisar, preguntar, copiar, pedir, cambiarModo, pieza, idea]);
 

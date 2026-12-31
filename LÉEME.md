@@ -12,8 +12,8 @@ Queda una ventana negra abierta: es el panel funcionando. Déjala ahí mientras 
 
 ## Tu primera media hora
 
-1. **Dime cómo suenas** (Mi archivo). Diez pares de frases: eliges la que dirías tú.
-2. **Confirma lo que ya sé de ti** (Mi archivo). Lo que dice "Por confirmar" es una suposición mía.
+1. **Dime cómo suenas** (Mi libreta). Diez pares de frases: eliges la que dirías tú.
+2. **Confirma lo que ya sé de ti** (Mi libreta). Lo que está a lápiz es una suposición mía; ponle tu sello si es verdad.
 3. **Trae tus referentes** (Estilos). Pega los enlaces de los videos que te gustan y las cuentas de tu competencia. Si subes el archivo del video, Greta lo desarma corte por corte.
 4. **Conecta Buffer** (Conexiones, en el menú de tu nombre). Es gratis y con eso ya puedes programar, traer comentarios y ver números.
 5. **Pide tu primer guion** (Nueva idea). Cuéntale el tema a Tomás. El teleprompter y la referencia te esperan en Guionista.
@@ -33,7 +33,7 @@ Queda una ventana negra abierta: es el panel funcionando. Déjala ahí mientras 
 | **LinkedIn** | Lo que hiciste, contado con tu voz |
 | **Tendencias** | Novedades de herramientas y redes, ya revisadas |
 | **Calendario** y **Material** | Lo que sale cada día y los videos que grabaste |
-| **Mi archivo** y **Estilos** | Lo que tu equipo sabe de ti y los videos que te gustan |
+| **Mi libreta** y **Estilos** | Lo que tu equipo sabe de ti y los videos que te gustan |
 
 En el menú de tu nombre, abajo a la izquierda, están las notificaciones, las conexiones y el **modo cámara**, que muestra tu oficina a pantalla completa para grabarla sin que se vean tus datos.
 
@@ -66,7 +66,7 @@ Sí se puede. En un chat de esta carpeta escribe, por ejemplo:
 
     /aprender-de-otro-chat NOMBRE DE TU OTRO CHAT
 
-Claude lee ese otro chat, saca lo que sirve para tu estilo y lo deja "Por confirmar" en Mi archivo.
+Claude lee ese otro chat, saca lo que sirve para tu estilo y lo deja a lápiz en Mi libreta, para que tú lo selles.
 
 ## Qué conectar
 

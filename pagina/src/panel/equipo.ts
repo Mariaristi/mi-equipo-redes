@@ -1,4 +1,4 @@
-// Lo que hace cada quien, en el orden en que se hace un video: es el mismo recorrido de la línea rosada de la oficina.
+// Lo que hace cada quien, en el orden en que se hace un video: es el mismo recorrido de la línea vinotinto de la oficina.
 // Aquí solo va lo que pasa de verdad. Si cambia una rutina o un permiso en el servidor, se cambia también aquí.
 import type { Todo } from "./tipos";
 import { plural } from "./util";
@@ -27,9 +27,9 @@ export const PUESTOS: Puesto[] = [
     necesita: "Saber cuántos videos quieres por semana. Si no le dices, arma tres.", deja: "Tu semana lista en el calendario.", cuando: "Los domingos a las 6 p. m., o cuando se lo pidas.",
     tipo: "semana", pide: "Arma mi semana con dos videos", ir: ["#/calendario", "Ver el calendario"] },
   { sala: "estilo", agente: "olmo", nombre: "Olmo", oficio: "Estilo", corto: "Cuida que suene a ti", camara: "Olmo cuida que suene a mí",
-    hace: "Aprende cómo hablas con tus textos y con lo que corriges, y lo anota en tu archivo. Los demás lo leen antes de escribir.",
-    necesita: "Dos minutos para elegir cómo dirías las cosas.", deja: "Cambios a tu archivo, siempre por confirmar.", cuando: "Cuando se lo pides. Mientras tanto, el panel guarda lo que corriges.",
-    tipo: "estilo", pide: "Esto no suena a mí: hazlo más corto", ir: ["#/estilo", "Ver tu archivo"] },
+    hace: "Aprende cómo hablas con tus textos y con lo que corriges, y lo anota en tu libreta. Los demás lo leen antes de escribir.",
+    necesita: "Dos minutos para elegir cómo dirías las cosas.", deja: "Cambios a tu libreta, siempre a lápiz hasta que los selles.", cuando: "Cuando se lo pides. Mientras tanto, el panel guarda lo que corriges.",
+    tipo: "estilo", pide: "Esto no suena a mí: hazlo más corto", ir: ["#/estilo", "Ver tu libreta"] },
   { sala: "guiones", agente: "tomas", nombre: "Tomás", oficio: "Guiones", corto: "Escribe tus guiones", camara: "Tomás escribe mis guiones",
     hace: "Escribe guiones de 12 a 35 segundos con tu voz. Trae tres primeras frases para elegir y, en cada toma, el video que muestra cómo editarla.",
     necesita: "Un tema o una idea.", deja: "Un guion listo para leer en el teleprompter.", cuando: "Cuando se lo pides.",
@@ -37,10 +37,10 @@ export const PUESTOS: Puesto[] = [
   { sala: "set", nombre: "Tú", oficio: "Tu set", corto: "Grabas", camara: "Yo grabo",
     hace: "Grabas con tu celular mientras el panel te pasa el guion en el teleprompter, toma por toma.",
     necesita: "Un guion y buena luz.", deja: "Tus clips en Material, cada uno en su carpeta.", cuando: "El día que tú quieras.", ir: ["#/material", "Ir a tu material"] },
-  { sala: "edicion", agente: "vera", nombre: "Vera", oficio: "Edición", corto: "Te dice cómo editar", camara: "Vera me dice cómo editar",
-    hace: "Te explica cómo grabar y editar cada toma en CapCut. Cuando subes tu corte, lo revisa: volumen, silencios y ritmo.",
-    necesita: "Tu video ya cortado.", deja: "Máximo tres arreglos por video.", cuando: "Cada vez que subes un corte.",
-    tipo: "edicion", pide: "Dime cómo editar el guion que voy a grabar", ir: ["#/edicion", "Ir a la mesa de edición"] },
+  { sala: "edicion", agente: "vera", nombre: "Vera", oficio: "Edición", corto: "Edita tus clips", camara: "Vera edita mis clips",
+    hace: "Edita mientras miras: ordena tus clips, corta, escribe encima y pone los subtítulos. De un solo video saca la versión de Instagram y la de TikTok.",
+    necesita: "Tus clips, tal como salieron del celular.", deja: "Dos videos armados que esperan tu OK.", cuando: "Cuando sueltas tus clips y le dices qué quieres.",
+    tipo: "edicion", pide: "Dime cómo editar el guion que voy a grabar", ir: ["#/montaje", "Entrar a la sala de edición"] },
   { sala: "salida", nombre: "Tú", oficio: "Tu OK", corto: "Apruebas lo que sale", camara: "Yo apruebo lo que sale",
     hace: "Revisas cada video, historia, publicación y respuesta. Nada sale sin tu clic, a menos que tú lo cambies en Conexiones.",
     necesita: "Tu opinión: si algo no suena a ti, lo corriges ahí mismo.", deja: "Lo aprobado, publicado o programado.", cuando: "Cuando haya algo esperando.", ir: ["#/calendario", "Ver qué viene"] },
@@ -61,7 +61,7 @@ export const PUESTOS: Puesto[] = [
 // Las tres partes del trabajo, como están repartidas en la oficina
 export const GRUPOS: { titulo: string; detalle: string; salas: string[] }[] = [
   { titulo: "Primero buscan y deciden", detalle: "Antes de grabar, alguien ya miró qué vale la pena.", salas: ["radar", "referentes", "estadisticas", "direccion"] },
-  { titulo: "Después preparan el video", detalle: "Lo escriben como hablas tú, lo grabas y te dicen cómo editarlo.", salas: ["estilo", "guiones", "set", "edicion"] },
+  { titulo: "Después preparan el video", detalle: "Lo escriben como hablas tú, lo grabas y lo editan mientras miras.", salas: ["estilo", "guiones", "set", "edicion"] },
   { titulo: "Y al final lo mueven", detalle: "Tú apruebas, y ellos se encargan de que la gente se entere y responda.", salas: ["salida", "historias", "linkedin", "comunidad"] },
 ];
 export const puesto = (id: string) => PUESTOS.find((p) => p.sala === id || p.agente === id);

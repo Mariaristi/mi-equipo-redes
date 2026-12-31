@@ -69,3 +69,12 @@ test('se sabe quién leyó tu archivo', () => {
 test('al subir el video, el guion se reconoce por su portada', async () => {
   const g = guion(['x']); ff('final.mp4', '-f', 'lavfi', '-i', 'testsrc=size=180x320:rate=15:duration=4', '-pix_fmt', 'yuv420p'); const r = await llamar('POST', `/api/guiones/${g.id}/video`, { nombre: 'final.mp4' }); assert.equal(r.estado, 'editado'); assert.ok(existe(r.portada)); actualizar('guiones', g.id, { portada: '' }); await (await import('../server/api.mjs')).completarPortadas(); assert.equal(porId('guiones', g.id).portada, r.portada); assert.ok(todos('SELECT * FROM guiones').length > 4 && ahora());
 });
+
+test('un cambio en la libreta se decide renglón por renglón, y lo que queda es exacto', async () => {
+  const { compare } = await import('../pagina/src/lib/comparar.ts'); const deja = (a, b, si) => compare(a, b).parts.map((p) => (p.id >= 0 && si ? p.after : p.before)).join(''); const cambios = (a, b) => compare(a, b).parts.filter((p) => p.id >= 0).map((p) => [p.before.trim(), p.after.trim()]);
+  const antes = '- Tuteo. Una idea por frase.\n- Primero se ve.\n- Sin urgencias falsas.\n- Muestro el error, no solo el resultado'; const luego = '- Tuteo. Una idea por frase.\n- Primero se ve.\n- Empiezo por lo que pasó, no por la teoría.';
+  assert.deepEqual(cambios(antes, luego), [['- Sin urgencias falsas.', ''], ['- Muestro el error, no solo el resultado', ''], ['', '- Empiezo por lo que pasó, no por la teoría.']], 'no mezcla pedazos de renglones distintos');
+  assert.deepEqual(cambios('- Hablo de tecnología todos los días\n- Nada más', '- Hablo de tecnología todos los lunes\n- Nada más'), [['días', 'lunes']], 'si el renglón es el mismo, solo marca la palabra'); assert.deepEqual(cambios('Hola a todos', 'Hola a todas'), [['todos', 'todas']]);
+  const textos = ['', 'a', antes, luego, `${luego}\n`, `\n${antes}`, '- Uno\n- Dos\n- Tres', '- Dos\n- Tres', '- Tres\n- Uno', 'Un párrafo.\n\nOtro párrafo con más cosas.', 'Otro párrafo con más cosas.\n\n\nUn párrafo.', '- Uno y dos y tres palabras\n- Dos', '- Dos\n- Uno y dos y cuatro palabras'];
+  for (const a of textos) for (const b of textos) { assert.equal(deja(a, b, false), a, 'dejar todo como estaba no cambia nada'); assert.equal(deja(a, b, true), b, 'aceptar todo da lo propuesto'); const { parts, count } = compare(a, b); assert.deepEqual(parts.filter((p) => p.id >= 0).map((p) => p.id), Array.from({ length: count }, (_, i) => i)); }
+});
